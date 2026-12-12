@@ -340,7 +340,7 @@ function taskRow(t,inEvent){
    ${t.done?`<span class="lnk plain">erledigt${t.doneBy?' von '+esc(nm(t.doneBy)):''}</span>`
     :takeHtml(t,dis)}
   </div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}</div>
-  <button class="tedit" data-act="edit" aria-label="Aufgabe bearbeiten" ${dis}>${ic('edit','style="width:20px;height:20px"')}</button></div>`;
+  ${S.admin?`<button class="tedit" data-act="edit" aria-label="Aufgabe bearbeiten" ${dis}>${ic('edit','style="width:20px;height:20px"')}</button>`:'<span></span>'}</div>`;
 }
 
 function miniCubes(eid){const L=S.tasks.filter(t=>t.eventId===eid).sort(tSort).reverse();if(!L.length)return'';
@@ -352,7 +352,7 @@ function card(e){
   <div class="date">${dateBlock(e)}</div>
   <div><h3>${esc(e.title)}</h3><div class="meta">${esc(daysText(e))}</div>
   <div class="chips">${r==='yes'?'<span class="chip ok">✓ Du bist dabei</span>':r==='maybe'?'<span class="chip may">Du: vielleicht</span>':r==='no'?'<span class="chip">Du: abgesagt</span>':''}
-   <span class="chip">${y} Zusage${y===1?'':'n'}${+e.cap>0?` von ${+e.cap}`:''}</span>
+   <span class="chip">${y} Zusage${y===1?'':'n'}</span>
    ${f?`<span class="chip need">${f} Helfer gesucht</span>`:''}${miniCubes(e.id)}</div>
   </div>${ic('right')}</button>`;
 }
@@ -425,7 +425,7 @@ function renderTasks(M){
   const G=[['late','Überfällig'],['soon','Bald fällig (nächste 3 Tage)'],['later','Später fällig'],['none','Ohne Frist'],['done','Erledigt']];
   let body='';
   for(const[k,lab]of G){const g=L.filter(t=>urg(t)===k);if(g.length)body+=`<h2 class="month grp u-${k}">${lab}</h2>`+g.map(t=>taskRow(t)).join('')}
-  if(!body)body=`<div class="empty"><h2>${S.tf==='done'?'Noch nichts erledigt':S.tasks.length?'Alles erledigt!':'Noch keine Aufgaben'}</h2><p>${S.tf==='done'?'Abgehakte Aufgaben erscheinen hier.':'Hier sammelt ihr, was noch zu tun ist, und hakt es ab.'}</p>${S.canWrite&&S.tf!=='done'?`<button class="btn p" data-new="task">${ic('plus')}Neue Aufgabe</button>`:''}</div>`;
+  if(!body)body=`<div class="empty"><h2>${S.tf==='done'?'Noch nichts erledigt':S.tasks.length?'Alles erledigt!':'Noch keine Aufgaben'}</h2><p>${S.tf==='done'?'Abgehakte Aufgaben erscheinen hier.':'Hier sammelt ihr, was noch zu tun ist, und hakt es ab.'}</p>${S.admin&&S.tf!=='done'?`<button class="btn p" data-new="task">${ic('plus')}Neue Aufgabe</button>`:''}</div>`;
   else body+=`<div class="tlegend" style="margin-top:18px"><span class="due u-later">ausgefüllt = muss bis</span><span class="due u-later kann">gestrichelt = kann bis</span></div>`;
   M.innerHTML=overview()+h+body;
 }
@@ -452,7 +452,7 @@ function render(){
   for(const b of $$('.badge')){b.hidden=!ot;b.textContent=ot}
   for(const b of $$('[data-v]'))b.setAttribute('aria-selected',b.dataset.v===S.view);
   const fab=$('#fab');
-  if(S.view==='tasks'){fab.hidden=!(S.db&&S.canWrite);$('#fabT').textContent='Neue Aufgabe'}
+  if(S.view==='tasks'){fab.hidden=!(S.db&&S.admin);$('#fabT').textContent='Neue Aufgabe'}
   else{fab.hidden=!S.admin;$('#fabT').textContent='Neue Veranstaltung'}
   if(!S.db){M.innerHTML=`<div class="note">${S.loaded?'Die gemeinsamen Daten sind gerade nicht erreichbar. Bitte prüfe deine Internetverbindung und lade die Seite neu.':'Verbindung wird hergestellt …'}</div>`;return}
   if(!S.loaded){M.innerHTML='<p class="note">Termine werden geladen …</p>';return}
@@ -496,7 +496,7 @@ function openEvent(id){
   const e=S.events.find(x=>x.id===id),D=$('#dlg');
   if(!e){if(D.open)D.close();return}
   S.open=id;const r=rsvpOf(id,S.me),y=attendees(id,'yes'),m=attendees(id,'maybe'),n=attendees(id,'no');
-  const full=+e.cap>0&&y.length>=+e.cap&&r!=='yes',dis=S.canWrite?'':'disabled',multi=nDays(e)>1;
+  const full=false,dis=S.canWrite?'':'disabled',multi=nDays(e)>1;
   const sh=(e.shifts||[]).map(s=>{const p=shiftPeople(id,s.id),need=+s.need||0,mine=p.includes(S.me),pct=need?Math.min(100,p.length/need*100):0;
     return `<div class="shift"><div><b>${esc(s.name)}</b><div class="t">${s.time?esc(s.time)+' · ':''}${p.length} von ${need} belegt</div></div>
     <button class="btn ${mine?'g':'p'}" data-shift="${esc(s.id)}" ${dis} ${!mine&&p.length>=need?'disabled':''}>${mine?'Austragen':p.length>=need?'Voll':'Eintragen'}</button>
@@ -506,7 +506,7 @@ function openEvent(id){
   D.dataset.ev=id;
   D.innerHTML=`<div class="dh"><div style="flex:1"><h2>${esc(e.title)}</h2></div><button class="x" id="cl" aria-label="Schließen">×</button></div>
   <div class="db"><div class="facts"><div>${ic('day')}<span>${esc(rangeLong(e))}${nDays(e)>1?` <span style="color:var(--mute)">(${nDays(e)} Tage)</span>`:''}</span></div>
-   <div>${ic('users')}<span>${y.length} Zusage${y.length===1?'':'n'}${+e.cap>0?` · noch ${Math.max(0,+e.cap-y.length)} von ${+e.cap} Plätzen frei`:''}</span></div></div>
+   <div>${ic('users')}<span>${y.length} Zusage${y.length===1?'':'n'}</span></div></div>
    ${multi?multiBlock(e,dis):`<div class="sec"><h3>Bist du dabei?</h3><div class="rsvp">
     <button class="yes ${r==='yes'?'on':''}" data-r="yes" ${dis} ${full?'disabled':''}>${ic('tick')}${full?'Ausgebucht':'Ich komme'}</button>
     <button class="maybe ${r==='maybe'?'on':''}" data-r="maybe" ${dis}>${ic('q')}Vielleicht</button>
@@ -517,7 +517,7 @@ function openEvent(id){
     ${!y.length&&!m.length&&!n.length?'<p class="hint">Noch hat niemand geantwortet.</p>':''}${noAnsHtml(e)}</div>`}
    ${(e.shifts||[]).length?`<div class="sec"><h3>Helfer gesucht <small>${freeSlots(e)?freeSlots(e)+' Plätze frei':'alles besetzt'}</small></h3>${sh}</div>`:''}
    <div class="sec"><h3>Aufgaben <small>${tl.filter(t=>!t.done).length} offen</small></h3>${tl.map(t=>taskRow(t,true)).join('')||'<p class="hint">Für diese Veranstaltung gibt es noch keine Aufgaben.</p>'}
-   ${S.canWrite?`<button class="btn g" data-act="new" data-eid="${esc(id)}">${ic('plus')}Aufgabe hinzufügen</button>`:''}</div>
+   ${S.admin?`<button class="btn g" data-act="new" data-eid="${esc(id)}">${ic('plus')}Aufgabe hinzufügen</button>`:''}</div>
    ${S.admin?`<div class="acts"><button class="btn g" id="del">Löschen</button><span class="sp"></span><button class="btn g" id="dup">Als Vorlage kopieren</button><button class="btn p" id="edit">${ic('edit','style="width:20px;height:20px"')}Bearbeiten</button></div>`:''}
   </div>`;
   if(!D.open)D.showModal();
@@ -537,7 +537,6 @@ function editor(e,presetDate,copy){
    <div class="row"><div><label for="f_d">Von</label><input id="f_d" type="date" required value="${esc(src.date)}"></div>
     <div><label for="f_e">Bis</label><input id="f_e" type="date" required value="${esc(endOf(src))}" min="${esc(src.date)}"></div></div>
    <div class="dur" id="dur" role="group" aria-label="Dauer">${[1,2,3,4,5,7].map(n=>`<button type="button" data-n="${n}">${n===1?'1 Tag':n+' Tage'}</button>`).join('')}</div>
-   <label for="f_c">Höchstzahl Teilnehmer <small>(leer = unbegrenzt)</small></label><input id="f_c" type="number" min="0" inputmode="numeric" value="${esc(src.cap)}">
    <label>Helferschichten <small>(optional)</small></label><p class="hint">Wofür werden Helfer gebraucht, wann und wie viele?</p>
    <div id="sl">${(src.shifts||[]).map(sr).join('')}</div>
    <button type="button" class="btn g" id="adds">${ic('plus')}Schicht hinzufügen</button>
@@ -560,7 +559,7 @@ function editor(e,presetDate,copy){
   $('#ef').onsubmit=async ev=>{
     ev.preventDefault();
     const d=$('#f_d').value,ed=$('#f_e').value;
-    const out={title:$('#f_t').value.trim(),date:d,endDate:ed&&ed>d?ed:'',cap:$('#f_c').value?Math.max(0,+$('#f_c').value):'',
+    const out={title:$('#f_t').value.trim(),date:d,endDate:ed&&ed>d?ed:'',cap:'',
       shifts:$$('#sl .srow').map(r=>{const i=r.querySelectorAll('input');return{id:r.dataset.sid,name:i[0].value.trim(),time:i[1].value.trim(),need:Math.max(1,+i[2].value||1)}}).filter(s=>s.name)};
     const err=t=>{$('#ferr').hidden=false;$('#ferr').textContent=t};
     if(!out.title||!out.date)return err('Bitte Name und Datum angeben.');
@@ -578,7 +577,7 @@ function evOptions(sel){const t=iso(today());return '<option value="">Allgemein 
 function taskEditor(t,eid){
   const D=$('#dlg'),isNew=!t,from=S.open;D.dataset.ev='';
   t=t||{title:'',due:'',kind:'muss',eventId:eid||'',note:''};
-  const mayDel=!isNew&&(S.admin||t.createdBy===S.me);
+  const mayDel=!isNew&&S.admin;
   D.innerHTML=`<div class="dh"><h2 style="flex:1">${isNew?'Neue Aufgabe':'Aufgabe bearbeiten'}</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
   <form class="db" id="tf"><label for="g_t">Was muss erledigt werden?</label><input id="g_t" required value="${esc(t.title)}" placeholder="z. B. Getränke bestellen">
   <label>Bis wann? <small>(optional)</small></label>
@@ -709,13 +708,13 @@ async function claim(id,member,take){
 }
 function taskAct(ev){
   const b=ev.target.closest('[data-act]');if(!b)return false;
-  if(b.dataset.act==='new'){taskEditor(null,b.dataset.eid||'');return true}
+  if(b.dataset.act==='new'){if(S.admin)taskEditor(null,b.dataset.eid||'');return true}
   if(b.dataset.act==='ev'){openEvent(b.dataset.eid);return true}
   const t=S.tasks.find(x=>x.id===b.closest('[data-tid]')?.dataset.tid);if(!t)return true;
   if((b.dataset.act==='toggle'||b.dataset.act==='take')&&S.me&&!myName()){const f=S.open;askName(()=>{f?openEvent(f):$('#dlg').close()});return true}
   if(b.dataset.act==='toggle'){const d=!t.done;writeTask(t.id,{done:d,doneBy:d?S.me:'',doneAt:d?Date.now():0});toast(d?'Erledigt!':'Wieder offen')}
   if(b.dataset.act==='take'){const take=!whosOf(t).includes(S.me);b.disabled=true;claim(t.id,S.me,take).then(ok=>{if(ok)toast(take?'Danke, du kümmerst dich darum!':'Abgegeben')})}
-  if(b.dataset.act==='edit')taskEditor(t);
+  if(b.dataset.act==='edit'&&S.admin)taskEditor(t);
   if(b.dataset.act==='goto'){if((S.tf==='open'&&t.done)||(S.tf==='done'&&!t.done)||(S.tmine&&!whosOf(t).includes(S.me)&&t.doneBy!==S.me)){S.tf='all';S.tmine=false;render()}
     const row=document.querySelector(`.task[data-tid="${CSS.escape(t.id)}"]`);if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}}
   return true;
@@ -750,7 +749,7 @@ $('#main').addEventListener('click',ev=>{
   if(b?.dataset.lf){S.lf=b.dataset.lf;render();return}
   if(b?.dataset.tf){S.tf=b.dataset.tf;render();return}
   if(b?.hasAttribute('data-tmine')){S.tmine=!S.tmine;render();return}
-  if(b?.dataset.new){b.dataset.new==='task'?taskEditor(null,''):editor(null);return}
+  if(b?.dataset.new){if(!S.admin)return;b.dataset.new==='task'?taskEditor(null,''):editor(null);return}
   if(taskAct(ev))return;
   if(S.view==='cal'&&calClick(ev))return;
   const c=ev.target.closest('.ev,.ce');if(c)openEvent(c.dataset.id);
@@ -761,7 +760,7 @@ $('#main').addEventListener('keydown',ev=>{
   if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('.cd[data-date]')){ev.preventDefault();calClick({target:ev.target})}
 });
 document.addEventListener('keydown',ev=>{if(S.view==='cal'&&!$('#dlg').open&&!ev.target.matches('input,textarea,select')&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight'))$(ev.key==='ArrowLeft'?'#pm':'#nm')?.click()});
-$('#fab').onclick=()=>S.view==='tasks'?taskEditor(null,''):editor(null,S.view==='cal'&&S.calDay?S.calDay:null);
+$('#fab').onclick=()=>!S.admin?0:S.view==='tasks'?taskEditor(null,''):editor(null,S.view==='cal'&&S.calDay?S.calDay:null);
 for(const t of $$('[data-v]'))t.onclick=()=>{S.view=t.dataset.v;S.calDay=null;render();window.scrollTo(0,0)};
 
 /* ---- Verbindung zur eigenen Datenbank (Supabase) ---- */
