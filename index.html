@@ -240,7 +240,7 @@ textarea{min-height:90px;resize:vertical}
 </svg>
 <header class="top"><div class="in">
   <button class="meb" id="meb" hidden aria-label="Dein Profil"><svg class="i"><use href="#i-users"/></svg><span id="mebT">Name eintragen</span></button>
-  <h1 id="clubName">Vereinstermine</h1><p class="sub" id="clubSub">Veranstaltungen, Zusagen, Helfer und Aufgaben</p>
+  <h1 id="clubName">Vereinstermine</h1><p class="sub" id="clubSub">Veranstaltungen, Zusagen und Aufgaben</p>
   <nav class="tabs" role="tablist" aria-label="Bereiche">
     <button role="tab" aria-selected="true" data-v="list"><svg class="i"><use href="#i-list"/></svg>Termine</button>
     <button role="tab" aria-selected="false" data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
@@ -353,7 +353,7 @@ function card(e){
   <div><h3>${esc(e.title)}</h3><div class="meta">${esc(daysText(e))}</div>
   <div class="chips">${r==='yes'?'<span class="chip ok">✓ Du bist dabei</span>':r==='maybe'?'<span class="chip may">Du: vielleicht</span>':r==='no'?'<span class="chip">Du: abgesagt</span>':''}
    <span class="chip">${y} Zusage${y===1?'':'n'}</span>
-   ${f?`<span class="chip need">${f} Helfer gesucht</span>`:''}${miniCubes(e.id)}</div>
+   ${miniCubes(e.id)}</div>
   </div>${ic('right')}</button>`;
 }
 function renderList(M){
@@ -361,15 +361,15 @@ function renderList(M){
   const all=[...S.events].sort((a,b)=>a.date.localeCompare(b.date));
   let up=all.filter(e=>endOf(e)>=t),past=all.filter(e=>endOf(e)<t).reverse();
   if(S.lf==='mine'){up=up.filter(myInvolved);past=[]}
-  if(S.lf==='help'){up=up.filter(e=>freeSlots(e)>0);past=[]}
+  if(S.lf==='help')S.lf='all';
   let h='';
-  if(!ls.get('vt_tip'))h+=`<div class="tip">${ic('q','style="color:var(--red)"')}<p>Tippe auf einen Termin, um <b>zu- oder abzusagen</b> und dich für <b>Helferschichten</b> einzutragen.</p><button class="x" id="tipx" aria-label="Hinweis schließen">×</button></div>`;
+  if(!ls.get('vt_tip'))h+=`<div class="tip">${ic('q','style="color:var(--red)"')}<p>Tippe auf einen Termin, um <b>zu- oder abzusagen</b>.</p><button class="x" id="tipx" aria-label="Hinweis schließen">×</button></div>`;
   if(!S.canWrite)h+='<div class="note">Du kannst alles ansehen, dich aber noch nicht eintragen. Bitte lade die Seite neu.</div>';
   const nH=all.filter(e=>endOf(e)>=t&&freeSlots(e)>0).length;
-  h+=`<div class="filters" role="group" aria-label="Filter">${[['all','Alle'],['mine','Ich bin dabei'],['help','Helfer gesucht'+(nH?` (${nH})`:'')]].map(([k,l])=>`<button data-lf="${k}" aria-pressed="${S.lf===k}">${l}</button>`).join('')}</div>`;
+  h+=`<div class="filters" role="group" aria-label="Filter">${[['all','Alle'],['mine','Ich bin dabei']].map(([k,l])=>`<button data-lf="${k}" aria-pressed="${S.lf===k}">${l}</button>`).join('')}</div>`;
   if(!up.length){
     h+=S.lf==='all'?`<div class="empty"><h2>Noch keine Termine</h2><p>${S.admin?'Lege den ersten Termin an.':'Sobald der Vorstand Termine einträgt, erscheinen sie hier.'}</p>${S.admin?`<button class="btn p" data-new="ev">${ic('plus')}Neue Veranstaltung</button>`:''}</div>`
-    :S.lf==='mine'?'<div class="empty"><h2>Nichts geplant</h2><p>Du hast für kommende Termine noch nicht zugesagt und keine Schicht übernommen.</p></div>'
+    :S.lf==='mine'?'<div class="empty"><h2>Nichts geplant</h2><p>Du hast für kommende Termine noch nicht zugesagt.</p></div>'
     :'<div class="empty"><h2>Alle Schichten besetzt</h2><p>Gerade werden keine Helfer gesucht. Danke!</p></div>';
   }else{let lastM='';for(const e of up){const d=pd(e.date),k=MON[d.getMonth()]+' '+d.getFullYear();if(k!==lastM){h+=`<h2 class="month">${k}</h2>`;lastM=k}h+=card(e)}}
   if(past.length)h+=`<details class="past"><summary>Vergangene Termine (${past.length})</summary>${past.map(card).join('')}</details>`;
@@ -515,7 +515,6 @@ function openEvent(id){
     ${m.length?`<p class="count">Vielleicht (${m.length})</p>${names(m)}`:''}
     ${n.length?`<p class="count">Abgesagt (${n.length})</p>${names(n)}`:''}
     ${!y.length&&!m.length&&!n.length?'<p class="hint">Noch hat niemand geantwortet.</p>':''}${noAnsHtml(e)}</div>`}
-   ${(e.shifts||[]).length?`<div class="sec"><h3>Helfer gesucht <small>${freeSlots(e)?freeSlots(e)+' Plätze frei':'alles besetzt'}</small></h3>${sh}</div>`:''}
    <div class="sec"><h3>Aufgaben <small>${tl.filter(t=>!t.done).length} offen</small></h3>${tl.map(t=>taskRow(t,true)).join('')||'<p class="hint">Für diese Veranstaltung gibt es noch keine Aufgaben.</p>'}
    ${S.admin?`<button class="btn g" data-act="new" data-eid="${esc(id)}">${ic('plus')}Aufgabe hinzufügen</button>`:''}</div>
    ${S.admin?`<div class="acts"><button class="btn g" id="del">Löschen</button><span class="sp"></span><button class="btn g" id="dup">Als Vorlage kopieren</button><button class="btn p" id="edit">${ic('edit','style="width:20px;height:20px"')}Bearbeiten</button></div>`:''}
@@ -537,9 +536,6 @@ function editor(e,presetDate,copy){
    <div class="row"><div><label for="f_d">Von</label><input id="f_d" type="date" required value="${esc(src.date)}"></div>
     <div><label for="f_e">Bis</label><input id="f_e" type="date" required value="${esc(endOf(src))}" min="${esc(src.date)}"></div></div>
    <div class="dur" id="dur" role="group" aria-label="Dauer">${[1,2,3,4,5,7].map(n=>`<button type="button" data-n="${n}">${n===1?'1 Tag':n+' Tage'}</button>`).join('')}</div>
-   <label>Helferschichten <small>(optional)</small></label><p class="hint">Wofür werden Helfer gebraucht, wann und wie viele?</p>
-   <div id="sl">${(src.shifts||[]).map(sr).join('')}</div>
-   <button type="button" class="btn g" id="adds">${ic('plus')}Schicht hinzufügen</button>
    <p class="err" id="ferr" hidden></p>
    <div class="acts"><button type="button" class="btn g" id="cancel">Abbrechen</button><button class="btn p" id="save">Speichern</button></div>
   </form>`;
@@ -553,14 +549,12 @@ function editor(e,presetDate,copy){
   $('#f_e').onchange=$('#f_e').oninput=()=>{if($('#f_e').value&&$('#f_e').value<$('#f_d').value)$('#f_e').value=$('#f_d').value;syncDur()};
   $('#dur').onclick=ev=>{const b=ev.target.closest('button');if(!b||!$('#f_d').value)return;const d=pd($('#f_d').value);d.setDate(d.getDate()+(+b.dataset.n)-1);$('#f_e').value=iso(d);syncDur()};
   syncDur();
-  $('#adds').onclick=()=>{$('#sl').insertAdjacentHTML('beforeend',sr({id:rid(),name:'',time:'',need:1}));$('#sl').lastElementChild.querySelector('input').focus()};
-  $('#sl').onclick=ev=>{if(ev.target.closest('.rm'))ev.target.closest('.srow').remove()};
   $('#cancel').onclick=()=>e&&!copy?openEvent(e.id):D.close();
   $('#ef').onsubmit=async ev=>{
     ev.preventDefault();
     const d=$('#f_d').value,ed=$('#f_e').value;
     const out={title:$('#f_t').value.trim(),date:d,endDate:ed&&ed>d?ed:'',cap:'',
-      shifts:$$('#sl .srow').map(r=>{const i=r.querySelectorAll('input');return{id:r.dataset.sid,name:i[0].value.trim(),time:i[1].value.trim(),need:Math.max(1,+i[2].value||1)}}).filter(s=>s.name)};
+      shifts:[]};
     const err=t=>{$('#ferr').hidden=false;$('#ferr').textContent=t};
     if(!out.title||!out.date)return err('Bitte Name und Datum angeben.');
     if(ed&&ed<d)return err('„Bis“ darf nicht vor „Von“ liegen.');
@@ -613,10 +607,10 @@ function askName(then,full,preset){
   const others=Object.keys(S.members).filter(u=>u!==S.me&&S.members[u]?.name).sort((x,y)=>nm(x).localeCompare(nm(y)));
   const back=()=>{if(then)then();else if(from)openEvent(from);else D.close()};
   D.innerHTML=`<div class="dh"><h2 style="flex:1">${myName()?'Dein Profil':'Wie heißt du?'}</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
-  <div class="db"><form id="nf"><p class="hint" style="margin-top:12px">Damit alle sehen, wer zusagt, Schichten übernimmt oder Aufgaben erledigt.</p>
+  <div class="db"><form id="nf"><p class="hint" style="margin-top:12px">Damit alle sehen, wer zusagt oder Aufgaben übernimmt.</p>
   <label for="n_n">Dein Name</label><input id="n_n" required maxlength="40" autocomplete="name" value="${esc(myName())}" placeholder="z. B. Anna Müller">
   <div class="acts"><button type="button" class="btn g" id="ncan">Abbrechen</button><button class="btn p">Speichern</button></div></form>
-  ${!myName()&&others.length?`<div class="acc"><label for="n_c">Schon auf einem anderen Gerät eingetragen?</label><p class="hint">Dann wähle deinen Namen. Deine Zusagen und Schichten sind dann auch hier.</p>
+  ${!myName()&&others.length?`<div class="acc"><label for="n_c">Schon auf einem anderen Gerät eingetragen?</label><p class="hint">Dann wähle deinen Namen. Deine Zusagen sind dann auch hier.</p>
    <div class="row"><select id="n_c"><option value="">Name auswählen …</option>${others.map(u=>`<option value="${esc(u)}">${esc(nm(u))}</option>`).join('')}</select><button type="button" class="btn g" id="n_cb">Das bin ich</button></div></div>`:''}
   ${full?`<div class="acc"><label>Vorstand</label>${S.admin?`<p class="hint">Du bist als Vorstand angemeldet und kannst Veranstaltungen anlegen, ändern und löschen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="n_mm">${ic('users')}Mitglieder verwalten</button><button type="button" class="btn g" id="n_ao">Vorstands-Modus beenden</button></div>`
    :`<p class="hint">Mit der Vorstands-PIN kannst du Veranstaltungen anlegen und ändern.</p><div class="row"><input id="n_p" type="password" autocomplete="off" placeholder="Vorstands-PIN" aria-label="Vorstands-PIN"><button type="button" class="btn g" id="n_pb">Freischalten</button></div>`}</div>
@@ -663,7 +657,7 @@ function membersDialog(){
     <div class="ed" data-ed="ren"><input value="${esc(nm(u))}" maxlength="40" aria-label="Neuer Name"><button class="btn p" data-m="rens">Speichern</button></div>
     <div class="ed" data-ed="mer"><select aria-label="Zusammenführen mit"><option value="">Ist dieselbe Person wie …</option>${L.filter(x=>x!==u).map(x=>`<option value="${esc(x)}">${esc(nm(x))}</option>`).join('')}</select><button class="btn p" data-m="mers">Zusammenführen</button></div></div>`};
   D.innerHTML=`<div class="dh"><h2 style="flex:1">Mitglieder (${L.length})</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
-   <div class="db"><p class="hint" style="margin-top:12px">Hat sich jemand doppelt eingetragen? Mit <b>Zusammenführen</b> werden Zusagen, Schichten und Aufgaben auf einen Eintrag übertragen. <b>Löschen</b> entfernt jemanden mit allen Zusagen.</p>
+   <div class="db"><p class="hint" style="margin-top:12px">Hat sich jemand doppelt eingetragen? Mit <b>Zusammenführen</b> werden Zusagen und Aufgaben auf einen Eintrag übertragen. <b>Löschen</b> entfernt jemanden mit allen Zusagen.</p>
    ${L.map(row).join('')||'<p class="hint">Noch hat sich niemand eingetragen.</p>'}
    <div class="acts"><button class="btn g" id="mmb">Zurück</button></div></div>`;
   if(!D.open)D.showModal();
