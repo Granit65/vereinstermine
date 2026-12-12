@@ -581,13 +581,38 @@ function taskEditor(t,eid){
   <label for="g_n">Notiz <small>(optional)</small></label><textarea id="g_n" placeholder="Details, Ansprechpartner, Menge …">${esc(t.note)}</textarea>
   ${S.admin?`<label for="g_w">Wie viele Personen sollen das übernehmen?</label><input id="g_w" type="number" min="1" max="50" inputmode="numeric" value="${needOf(t)}">
    <p class="hint">Bei 1 ist die Aufgabe gesperrt, sobald sich jemand darum kümmert.</p>`:''}
-  ${!isNew&&whosOf(t).length?`<label>Übernommen von</label><div class="names" id="g_who">${whosOf(t).map(u=>`<span class="who">${esc(nm(u))}${S.admin||u===S.me?` <button type="button" class="lnk plain" data-rmw="${esc(u)}" aria-label="${esc(nm(u))} entfernen" style="min-height:24px">×</button>`:''}</span>`).join('')}</div>`:''}
+  <div id="g_whobox"></div>
   <p class="err" id="gerr" hidden></p>
   <div class="acts">${mayDel?'<button type="button" class="btn g" id="tdel">Löschen</button><span class="sp"></span>':''}<button type="button" class="btn g" id="tcan">Abbrechen</button><button class="btn p" id="tsave">Speichern</button></div></form>`;
   S.open=null;if(!D.open)D.showModal();
   const leave=()=>from?openEvent(from):D.close();
   $('#tcan').onclick=leave;
-  $('#g_who')&&($('#g_who').onclick=async ev=>{const x=ev.target.closest('[data-rmw]');if(!x)return;x.disabled=true;if(await claim(t.id,x.dataset.rmw,false)){toast('Entfernt');x.closest('.who').remove()}});
+  let pend=[];/* bei neuer Aufgabe: vorgemerkte Personen */
+  const curWho=()=>isNew?pend:whosOf(S.tasks.find(x=>x.id===t.id)||t);
+  const wantNeed=()=>$('#g_w')?Math.min(50,Math.max(1,parseInt($('#g_w').value,10)||1)):needOf(t);
+  const drawWho=()=>{const w=curWho(),box=$('#g_whobox');if(!box)return;
+    if(!S.admin&&!w.length){box.innerHTML='';return}
+    const cand=Object.keys(S.members).filter(u=>S.members[u]?.name&&!S.members[u].mergedInto&&!w.includes(u)).sort((a,b)=>nm(a).localeCompare(nm(b),'de'));
+    box.innerHTML=`<label>Übernommen von</label>
+     ${w.length?`<div class="names" id="g_who">${w.map(u=>`<span class="who">${esc(nm(u))}${S.admin||u===S.me?` <button type="button" class="lnk plain" data-rmw="${esc(u)}" aria-label="${esc(nm(u))} entfernen" style="min-height:24px">×</button>`:''}</span>`).join('')}</div>`:'<p class="hint">Noch niemand.</p>'}
+     ${S.admin?`<div class="row" style="margin-top:8px"><select id="g_add" aria-label="Mitglied auswählen"><option value="">Mitglied eintragen …</option>${cand.map(u=>`<option value="${esc(u)}">${esc(nm(u))}</option>`).join('')}</select>
+      <button type="button" class="btn g" id="g_addb">${ic('plus')}Eintragen</button></div>
+      <p class="hint">Für Absprachen z. B. in der Versammlung: Der Vorstand trägt ein, wer die Aufgabe übernimmt.</p>`:''}`;
+  };
+  drawWho();
+  $('#g_whobox').onclick=async ev=>{
+    const x=ev.target.closest('[data-rmw]');
+    if(x){const u=x.dataset.rmw;if(isNew){pend=pend.filter(v=>v!==u);drawWho();return}
+      x.disabled=true;if(await claim(t.id,u,false)){toast('Entfernt');drawWho()}else x.disabled=false;return}
+    if(ev.target.closest('#g_addb')){const u=$('#g_add').value;if(!u){toast('Bitte zuerst ein Mitglied auswählen');return}
+      const need=wantNeed();
+      if(curWho().length>=need){toast(need===1?'Schon vergeben – erhöhe oben die Anzahl Personen':'Schon '+need+' Personen – erhöhe oben die Anzahl');return}
+      if(isNew){pend.push(u);drawWho();return}
+      const b=ev.target.closest('#g_addb');b.disabled=true;
+      if(needOf(S.tasks.find(y=>y.id===t.id)||t)!==need){writeTask(t.id,{need});await tq[t.id]}
+      if(await claim(t.id,u,true))toast(nm(u)+' eingetragen');
+      drawWho()}
+  };
   if(mayDel)$('#tdel').onclick=async ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';b.style.color='var(--red)';return}
     try{await S.db.doc('tasks/'+t.id).delete();S.tasks=S.tasks.filter(x=>x.id!==t.id);toast('Gelöscht');render();leave()}catch{toast('Löschen nicht möglich')}};
   $('#tf').onsubmit=async ev=>{ev.preventDefault();
@@ -596,7 +621,8 @@ function taskEditor(t,eid){
     if(!out.title)return;
     if(isNew){const id=rid()+rid(),data={need:1,...out,done:false,doneBy:'',doneAt:0,whos:[],createdBy:S.me||'',createdAt:Date.now()};
       try{await S.db.doc('tasks/'+id).set(data);if(!S.tasks.find(x=>x.id===id))S.tasks.push({id,...data})}
-      catch{$('#gerr').hidden=false;$('#gerr').textContent='Speichern nicht möglich. Bitte prüfe deine Internetverbindung.';return}}
+      catch{$('#gerr').hidden=false;$('#gerr').textContent='Speichern nicht möglich. Bitte prüfe deine Internetverbindung.';return}
+      for(const u of pend.slice(0,data.need))await claim(id,u,true)}
     else writeTask(t.id,out);
     toast('Gespeichert');render();leave()};
 }
