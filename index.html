@@ -66,7 +66,7 @@ main{max-width:820px;margin:0 auto;padding:18px max(5vw,16px) 120px}
 .meta{color:var(--mute);font-size:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:14px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
-.chip.ok{background:var(--okbg);color:var(--ok)}.chip.may{background:var(--maybg);color:var(--may)}.chip.need{background:var(--redsoft);color:var(--red)}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.may{background:var(--maybg);color:var(--may)}
 .empty{text-align:center;padding:44px 16px;color:var(--mute)}
 .empty h2{font-size:28px;color:var(--ink);margin-bottom:8px}
 .empty .btn{margin-top:14px}
@@ -87,11 +87,6 @@ dialog::backdrop{background:#0008}
 .names{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .who{font-size:15px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
 .count{font-weight:600;margin:12px 0 0}
-.shift{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
-.shift b{font-size:18px}.shift .t{color:var(--mute);font-size:15px}
-.bar{grid-column:1/-1;height:6px;background:var(--line);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--ok)}
-.shift .names{grid-column:1/-1}
 .desc{white-space:pre-wrap;margin:14px 0 0}
 .facts{display:grid;gap:6px;margin-top:12px}
 .facts div{display:flex;gap:10px;align-items:center}.facts svg{color:var(--red)}
@@ -100,8 +95,6 @@ label small{font-weight:400;color:var(--mute)}
 input,textarea,select{width:100%;font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:48px}
 textarea{min-height:90px;resize:vertical}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.srow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) 76px 48px;gap:6px;margin-bottom:6px}
-.srow button{border:0;background:var(--line);border-radius:12px;font-size:20px}
 .hint{color:var(--mute);font-size:15px;margin:4px 0 8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;justify-content:flex-end}
 .acts .sp{flex:1}
@@ -219,7 +212,6 @@ textarea{min-height:90px;resize:vertical}
  .row{grid-template-columns:minmax(0,1fr)}
  .cd{min-height:58px}.ce{display:none}.dots{display:flex}.calh h2{font-size:26px}
  dialog{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:18px 18px 0 0}
- .srow{grid-template-columns:minmax(0,1fr) 76px 48px}.srow .n{grid-column:1/-1}
 }
 @media(max-width:600px){.top h1{padding-right:0}.meb{position:static;margin:0 0 10px}}
 @media(max-width:520px){.ovr{grid-template-columns:minmax(0,1fr) auto}.ovr .cubes{grid-column:1/-1;grid-row:2}}
@@ -313,9 +305,7 @@ function dayAns(eid,uid,day){const m=S.members[uid];const d=m?.days?.[eid];if(d&
 function derive(d){const v=Object.values(d||{});if(v.includes('yes'))return'yes';if(v.includes('maybe'))return'maybe';if(v.length&&v.every(x=>x==='no'))return'no';return''}
 const rsvpOf=(eid,uid)=>S.members[uid]?.rsvp?.[eid]||'';
 const attendees=(eid,st)=>Object.keys(S.members).filter(u=>rsvpOf(eid,u)===st);
-const shiftPeople=(eid,sid)=>Object.keys(S.members).filter(u=>S.members[u]?.shifts?.[eid+':'+sid]);
-const freeSlots=e=>(e.shifts||[]).reduce((a,s)=>a+Math.max(0,(+s.need||0)-shiftPeople(e.id,s.id).length),0);
-const myInvolved=e=>{const r=rsvpOf(e.id,S.me);return r==='yes'||r==='maybe'||(e.shifts||[]).some(s=>S.members[S.me]?.shifts?.[e.id+':'+s.id])};
+const myInvolved=e=>{const r=rsvpOf(e.id,S.me);return r==='yes'||r==='maybe'};
 
 /* ---- Aufgaben ---- */
 const dayDiff=ds=>Math.round((pd(ds)-today())/864e5);
@@ -354,7 +344,7 @@ function miniCubes(eid){const L=S.tasks.filter(t=>t.eventId===eid).sort(tSort).r
   const d=L.filter(t=>t.done).length;return `<span class="chip" style="display:inline-flex;gap:8px;align-items:center"><span class="cubes mini">${L.slice(0,16).map(t=>`<i class="${t.done?'g':''}"></i>`).join('')}</span>${d}/${L.length} erledigt</span>`}
 /* ---- Listenansicht ---- */
 function card(e){
-  const y=attendees(e.id,'yes').length,f=freeSlots(e),r=rsvpOf(e.id,S.me),ot=openTasks(e.id);
+  const y=attendees(e.id,'yes').length,r=rsvpOf(e.id,S.me),ot=openTasks(e.id);
   return `<button class="ev" data-id="${esc(e.id)}">
   <div class="date">${dateBlock(e)}</div>
   <div><h3>${esc(e.title)}</h3><div class="meta">${esc(daysText(e))}</div>
@@ -368,16 +358,13 @@ function renderList(M){
   const all=[...S.events].sort((a,b)=>a.date.localeCompare(b.date));
   let up=all.filter(e=>endOf(e)>=t),past=all.filter(e=>endOf(e)<t).reverse();
   if(S.lf==='mine'){up=up.filter(myInvolved);past=[]}
-  if(S.lf==='help')S.lf='all';
   let h='';
   if(!ls.get('vt_tip'))h+=`<div class="tip">${ic('q','style="color:var(--red)"')}<p>Tippe auf einen Termin, um <b>zu- oder abzusagen</b>.</p><button class="x" id="tipx" aria-label="Hinweis schließen">×</button></div>`;
   if(!S.canWrite)h+='<div class="note">Du kannst alles ansehen, dich aber noch nicht eintragen. Bitte lade die Seite neu.</div>';
-  const nH=all.filter(e=>endOf(e)>=t&&freeSlots(e)>0).length;
   h+=`<div class="filters" role="group" aria-label="Filter">${[['all','Alle'],['mine','Ich bin dabei']].map(([k,l])=>`<button data-lf="${k}" aria-pressed="${S.lf===k}">${l}</button>`).join('')}</div>`;
   if(!up.length){
     h+=S.lf==='all'?`<div class="empty"><h2>Noch keine Termine</h2><p>${S.admin?'Lege den ersten Termin an.':'Sobald der Vorstand Termine einträgt, erscheinen sie hier.'}</p>${S.admin?`<button class="btn p" data-new="ev">${ic('plus')}Neue Veranstaltung</button>`:''}</div>`
-    :S.lf==='mine'?'<div class="empty"><h2>Nichts geplant</h2><p>Du hast für kommende Termine noch nicht zugesagt.</p></div>'
-    :'<div class="empty"><h2>Alle Schichten besetzt</h2><p>Gerade werden keine Helfer gesucht. Danke!</p></div>';
+    :'<div class="empty"><h2>Nichts geplant</h2><p>Du hast für kommende Termine noch nicht zugesagt.</p></div>';
   }else{let lastM='';for(const e of up){const d=pd(e.date),k=MON[d.getMonth()]+' '+d.getFullYear();if(k!==lastM){h+=`<h2 class="month">${k}</h2>`;lastM=k}h+=card(e)}}
   if(past.length)h+=`<details class="past"><summary>Vergangene Termine (${past.length})</summary>${past.map(card).join('')}</details>`;
   M.innerHTML=h;
@@ -504,10 +491,6 @@ function openEvent(id){
   if(!e){if(D.open)D.close();return}
   S.open=id;const r=rsvpOf(id,S.me),y=attendees(id,'yes'),m=attendees(id,'maybe'),n=attendees(id,'no');
   const full=false,dis=S.canWrite?'':'disabled',multi=nDays(e)>1;
-  const sh=(e.shifts||[]).map(s=>{const p=shiftPeople(id,s.id),need=+s.need||0,mine=p.includes(S.me),pct=need?Math.min(100,p.length/need*100):0;
-    return `<div class="shift"><div><b>${esc(s.name)}</b><div class="t">${s.time?esc(s.time)+' · ':''}${p.length} von ${need} belegt</div></div>
-    <button class="btn ${mine?'g':'p'}" data-shift="${esc(s.id)}" ${dis} ${!mine&&p.length>=need?'disabled':''}>${mine?'Austragen':p.length>=need?'Voll':'Eintragen'}</button>
-    <div class="bar"><i style="width:${pct}%"></i></div>${names(p)}</div>`}).join('');
   const tl=S.tasks.filter(t=>t.eventId===id).sort(tSort);
   const sc=D.querySelector('.db')?.scrollTop||0;const wasThis=D.dataset.ev===id;
   D.dataset.ev=id;
@@ -533,10 +516,9 @@ function openEvent(id){
 /* ---- Veranstaltung bearbeiten ---- */
 function editor(e,presetDate,copy){
   const D=$('#dlg'),isNew=!e||copy;D.dataset.ev='';
-  const src=e?JSON.parse(JSON.stringify(e)):{title:'',date:presetDate||iso(today()),endDate:'',cap:'',shifts:[]};
+  const src=e?JSON.parse(JSON.stringify(e)):{title:'',date:presetDate||iso(today()),endDate:'',cap:''};
   delete src.place;delete src.desc;
-  if(copy){src.title+=' (Kopie)';src.shifts=(src.shifts||[]).map(s=>({...s,id:rid()}))}
-  const sr=s=>`<div class="srow" data-sid="${esc(s.id)}"><input class="n" placeholder="Aufgabe, z. B. Kuchenverkauf" value="${esc(s.name)}" aria-label="Schicht"><input placeholder="Wann? z. B. Sa vormittags" value="${esc(s.time)}" aria-label="Wann"><input type="number" min="1" value="${esc(s.need||1)}" aria-label="Wie viele Helfer"><button type="button" class="rm" aria-label="Schicht entfernen">×</button></div>`;
+  if(copy)src.title+=' (Kopie)';
   D.innerHTML=`<div class="dh"><h2 style="flex:1">${!e?'Neue Veranstaltung':copy?'Veranstaltung kopieren':'Veranstaltung bearbeiten'}</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
   <form class="db" id="ef">
    <label for="f_t">Name der Veranstaltung</label><input id="f_t" required value="${esc(src.title)}" placeholder="z. B. Sommerfest">
@@ -560,8 +542,7 @@ function editor(e,presetDate,copy){
   $('#ef').onsubmit=async ev=>{
     ev.preventDefault();
     const d=$('#f_d').value,ed=$('#f_e').value;
-    const out={title:$('#f_t').value.trim(),date:d,endDate:ed&&ed>d?ed:'',cap:'',
-      shifts:[]};
+    const out={title:$('#f_t').value.trim(),date:d,endDate:ed&&ed>d?ed:'',cap:''};
     const err=t=>{$('#ferr').hidden=false;$('#ferr').textContent=t};
     if(!out.title||!out.date)return err('Bitte Name und Datum angeben.');
     if(ed&&ed<d)return err('„Bis“ darf nicht vor „Von“ liegen.');
@@ -673,12 +654,12 @@ function askName(then,full,preset){
 function mergeInto(src,dst,quiet){
   if(!src||!dst||src===dst)return;
   const a=S.members[src]||{},b=S.members[dst]||{};
-  const out={name:b.name||a.name||'',rsvp:{...(a.rsvp||{}),...(b.rsvp||{})},days:JSON.parse(JSON.stringify(a.days||{})),shifts:{...(a.shifts||{}),...(b.shifts||{})}};
+  const out={name:b.name||a.name||'',rsvp:{...(a.rsvp||{}),...(b.rsvp||{})},days:JSON.parse(JSON.stringify(a.days||{}))};
   for(const[k,v]of Object.entries(b.days||{}))out.days[k]={...(out.days[k]||{}),...v};
   S.members[dst]=out;delete S.members[src];
   S.db.doc('members/'+dst).set(out).catch(()=>toast('Konnte nicht gespeichert werden'));
   if(S.admin)S.db.doc('members/'+src).delete().catch(()=>{});
-  else S.db.doc('members/'+src).set({name:'',rsvp:{},days:{},shifts:{},mergedInto:dst}).catch(()=>{});
+  else S.db.doc('members/'+src).set({name:'',rsvp:{},days:{},mergedInto:dst}).catch(()=>{});
   for(const t of S.tasks){if(t.doneBy===src)writeTask(t.id,{doneBy:dst});
     if(whosOf(t).includes(src)){const id=t.id;claim(id,src,false).then(()=>whosOf(S.tasks.find(x=>x.id===id)||{}).includes(dst)||claim(id,dst,true))}}
   if(!quiet)toast('Zusammengeführt');
@@ -713,7 +694,7 @@ function membersDialog(){
 let wq=Promise.resolve();
 function writeMine(fn){
   const cur=S.members[S.me]||{};
-  const next={name:cur.name||'',rsvp:{...(cur.rsvp||{})},days:JSON.parse(JSON.stringify(cur.days||{})),shifts:{...(cur.shifts||{})}};fn(next);
+  const next={name:cur.name||'',rsvp:{...(cur.rsvp||{})},days:JSON.parse(JSON.stringify(cur.days||{}))};fn(next);
   S.members[S.me]=next;render();
   wq=wq.then(()=>S.db.doc('members/'+S.me).set(next)).catch(()=>toast('Konnte nicht gespeichert werden'));
 }
@@ -758,13 +739,12 @@ $('#dlg').addEventListener('click',ev=>{
   if(b.id==='cl'){D.close();return}
   if(b.dataset.act&&taskAct(ev))return;
   const e=S.events.find(x=>x.id===S.open);
-  if((b.dataset.r||b.dataset.allr||b.dataset.shift)&&e&&S.me&&!myName()){askName(()=>openEvent(e.id));return}
+  if((b.dataset.r||b.dataset.allr)&&e&&S.me&&!myName()){askName(()=>openEvent(e.id));return}
   if(b.dataset.day&&e&&S.me){const v=b.dataset.r,day=b.dataset.day;writeMine(n=>{const d=n.days[e.id]||{};
       if(!Object.keys(d).length&&n.rsvp[e.id])for(const x of daysOf(e))d[x]=n.rsvp[e.id];
       if(d[day]===v)delete d[day];else d[day]=v;n.days[e.id]=d;const dr=derive(d);if(dr)n.rsvp[e.id]=dr;else delete n.rsvp[e.id]});return}
   if(b.dataset.allr&&e&&S.me){const v=b.dataset.allr;writeMine(n=>{const d={};for(const x of daysOf(e))d[x]=v;n.days[e.id]=d;n.rsvp[e.id]=v});toast(v==='yes'?'Schön, dass du dabei bist!':'Gespeichert');return}
   if(b.dataset.r&&e&&S.me){const v=b.dataset.r;writeMine(n=>{if(n.rsvp[e.id]===v)delete n.rsvp[e.id];else n.rsvp[e.id]=v});toast(v==='yes'?'Schön, dass du dabei bist!':'Gespeichert');return}
-  if(b.dataset.shift&&e&&S.me){const k=e.id+':'+b.dataset.shift;let on;writeMine(n=>{if(n.shifts[k]){delete n.shifts[k];on=false}else{n.shifts[k]=true;on=true;if(!n.rsvp[e.id]||n.rsvp[e.id]==='no')n.rsvp[e.id]='yes'}});toast(on?'Eingetragen, danke!':'Ausgetragen');return}
   if(b.id==='edit'&&e){editor(e);return}
   if(b.id==='dup'&&e){editor(e,null,true);return}
   if(b.id==='del'&&e){
