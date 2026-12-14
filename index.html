@@ -41,21 +41,20 @@ h1{font-size:clamp(28px,4.4vw,40px)}
 .brand{display:flex;align-items:center;gap:12px}
 .mark{width:36px;height:36px;flex:none;color:var(--red)}
 .sub{opacity:.85;margin:4px 0 16px;font-size:16px}
-.tabs{display:flex;gap:4px}
+.tabs{display:flex;gap:4px;align-items:flex-end}
+.tabs .tsp{flex:1}
 .tabs button{border:0;background:transparent;color:#fff;opacity:.8;padding:12px 20px;min-height:48px;border-radius:10px 10px 0 0;font-weight:500;display:flex;gap:8px;align-items:center;transition:opacity .15s var(--ease)}
 .tabs button:hover{opacity:1}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs button[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
 .tabs button{transition:opacity .15s var(--ease),background-color .25s var(--ease),color .25s var(--ease)}
 .badge{background:var(--red);color:var(--on);border-radius:10px;font-size:13px;padding:0 6px;min-width:20px;text-align:center;line-height:20px;font-weight:600}
-.tabs button:not([aria-selected=true]) .badge{background:var(--red);color:var(--on)}
+.tabs button:not([aria-current=page]) .badge{background:var(--red);color:var(--on)}
 main{max-width:820px;margin:0 auto;padding:24px max(5vw,16px) 120px}
 .btn{border:0;border-radius:10px;min-height:48px;padding:12px 20px;font-weight:500;background:var(--line);display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .12s var(--ease)}
-.btn:active:not(:disabled),.fab:active{transform:scale(.98)}
+.btn:active:not(:disabled){transform:scale(.98)}
 .btn.p:hover:not(:disabled){background:light-dark(#1d4ed8,#86adff)}
 .btn.p{background:var(--red);color:var(--on)}.btn.g{background:transparent;border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:default}
-.fab{position:fixed;right:max(5vw,16px);bottom:calc(24px + env(safe-area-inset-bottom));z-index:5;border:0;border-radius:16px;background:var(--red);color:var(--on);font-weight:500;font-size:17px;min-height:56px;padding:0 24px 0 20px;display:flex;align-items:center;gap:8px;box-shadow:0 1px 2px #0000001a,0 8px 24px #0000001f;transition:transform .12s var(--ease)}
-.fab[hidden]{display:none}
 .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .filters button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 16px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -212,12 +211,39 @@ button.lnk{transition:background-color .2s var(--ease),transform .12s var(--ease
 .wt td.y span{background:var(--okbg)}.wt td.m span{background:var(--maybg)}
 .wt tfoot td{font-weight:600;border-bottom:0}
 .wt tr.me td:first-child{color:var(--ok);font-weight:600}
-.meb{position:absolute;right:0;top:0;border:1px solid #ffffff33;background:#ffffff1a;color:#fff;border-radius:10px;min-height:44px;padding:8px 16px 8px 12px;display:flex;gap:8px;align-items:center;font-weight:500;max-width:46vw;transition:background-color .15s var(--ease)}
-.meb:hover{background:#ffffff2e}
-.meb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .in{position:relative}
 .namef{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
-.locked .tabs,.locked .bnav,.locked .fab,.locked .meb{display:none!important}
+.locked .tabs,.locked .bnav{display:none!important}
+/* ---- Neu-Knopf und Profil ---- */
+.tabs .tnew{background:var(--red);color:var(--on);opacity:1;border-radius:10px;min-height:40px;padding:8px 16px 8px 12px;margin:0 8px 8px 0;gap:6px;transition:background-color .15s var(--ease),transform .12s var(--ease)}
+.tabs .tnew:hover{background:light-dark(#1d4ed8,#86adff)}
+.tabs .tnew:active{transform:scale(.96)}
+.tabs .tnew svg{stroke-width:2.25}
+.tabs .tme{padding-inline:12px 16px;max-width:240px}
+.tabs .tme .tl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:600;letter-spacing:0;line-height:1;background:#ffffff26;color:#fff;transition:background-color .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
+.av svg.i{width:16px;height:16px}
+.tabs button[aria-current=page] .av{background:var(--red);color:var(--on)}
+.av.big{width:64px;height:64px;font-size:24px;background:var(--red);color:var(--on)}
+.av.big svg.i{width:28px;height:28px}
+.pf{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 2px #0000000a}
+.pfn{flex:1 1 160px}.pfn h2{font-size:28px;overflow-wrap:anywhere}.pfn p{margin:4px 0 0;color:var(--mute)}
+.pfn .role{display:inline-flex;align-items:center;gap:6px;color:var(--red);font-weight:500}
+.pfs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pfs div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.pfs b{display:block;font:600 30px/1.1 var(--fh);letter-spacing:var(--fht)}.pfs span{color:var(--mute);font-size:14px}
+.pfbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 20px 20px;margin-top:12px}
+.pfbox .bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pfnone{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--mute);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pfnone p{margin:0;flex:1 1 220px}
+.pick{display:grid;gap:8px;margin-top:16px}
+.pick button{display:grid;grid-template-columns:48px minmax(0,1fr) 20px;gap:16px;align-items:center;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:16px;min-height:80px;transition:border-color .2s var(--ease),background-color .2s var(--ease),transform .12s var(--ease)}
+.pick button:hover{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.pick button:active{transform:scale(.98)}
+.pick .pi{width:48px;height:48px;border-radius:12px;background:var(--redsoft);color:var(--red);display:grid;place-items:center}
+.pick .pi svg{width:24px;height:24px}
+.pick b{display:block;font-weight:600;font-size:19px}.pick small{display:block;color:var(--mute);font-size:15px;line-height:1.35}
+.pick button>svg{color:var(--mute)}
 .login{max-width:440px;margin:32px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 24px 24px}
 .login h2{font-size:28px;margin-bottom:8px}
 .login .btn{width:100%;margin-top:20px}
@@ -252,6 +278,7 @@ main[data-enter] .pbar i{animation:grow .7s .15s var(--ease) both}
 details.past summary{transition:color .2s var(--ease)}details.past summary:hover{color:var(--ink)}
 details.past[open]>.ev{animation:rise .35s var(--ease) both}
 .tip{animation:rise .4s var(--ease) both}
+dialog[open] .pick button{animation:rise .4s var(--ease) both}dialog[open] .pick button:nth-child(2){animation-delay:60ms}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
 @keyframes dlgIn{from{opacity:0;transform:translateY(12px) scale(.97)}}
@@ -267,17 +294,24 @@ details.past[open]>.ev{animation:rise .35s var(--ease) both}
 .bnav{display:none}
 @media(max-width:700px){
  .tabs{display:none}.top{padding-bottom:4px}
- .bnav{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
  .bnav button{border:0;background:transparent;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:500;color:var(--mute);border-radius:10px;position:relative}
- .bnav button[aria-selected=true]{color:var(--red)}
+ .bnav button[aria-current=page]{color:var(--red)}
  .bnav .bi{display:grid;place-items:center;width:56px;height:32px;border-radius:16px;transition:background-color .25s var(--ease),transform .2s var(--ease)}
- .bnav button[aria-selected=true] .bi{background:var(--redsoft)}
+ .bnav button[aria-current=page] .bi{background:var(--redsoft)}
+ .bnav .av{width:26px;height:26px;font-size:11px;background:var(--line);color:var(--ink)}
+ .bnav button[aria-current=page] .av{background:var(--red);color:var(--on);box-shadow:0 0 0 2px var(--redsoft),0 0 0 3.5px var(--red)}
+ .bnav .plus .bi{width:56px;height:40px;border-radius:14px;background:var(--red);color:var(--on);box-shadow:0 4px 14px color-mix(in srgb,var(--red) 35%,transparent)}
+ .bnav .plus .bi svg{width:24px;height:24px;stroke-width:2.25;transition:transform .3s var(--ease)}
+ .bnav .plus:active .bi{transform:scale(.9)}
+ .bnav .plus:active .bi svg{transform:rotate(90deg)}
  .bnav button:active .bi{transform:scale(.92)}
  .bnav button{transition:color .2s var(--ease)}
  .bnav .badge{position:absolute;top:2px;left:calc(50% + 8px)}
- .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
- main{padding-bottom:170px}
- .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+ main{padding-bottom:120px}
+ .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+ .tme .tl{max-width:100%}
+ .pfs b{font-size:26px}.pfs div{padding:12px}
  .ev{grid-template-columns:68px minmax(0,1fr) 20px;gap:12px;padding:12px}.date b{font-size:28px}.date b.r{font-size:15px}
  .row{grid-template-columns:minmax(0,1fr)}
  .cd{min-height:58px}.ce{display:none}.dots{display:flex}.calh h2{font-size:26px}
@@ -286,7 +320,6 @@ details.past[open]>.ev{animation:rise .35s var(--ease) both}
  dialog.closing{animation:sheetOut .2s ease-in both}
  .dh::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
 }
-@media(max-width:600px){.top h1{padding-right:0}.meb{position:static;margin:0 0 10px}}
 @media(max-width:520px){.ovr{grid-template-columns:minmax(0,1fr) auto}.ovr .cubes{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.task.flash{animation:none}}
 </style>
@@ -309,21 +342,24 @@ details.past[open]>.ev{animation:rise .35s var(--ease) both}
  <symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
 </svg>
 <header class="top"><div class="in">
-  <button class="meb" id="meb" hidden aria-label="Dein Profil"><svg class="i"><use href="#i-users"/></svg><span id="mebT">Name eintragen</span></button>
   <div class="brand"><svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M8 4v29" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M9.5 6h20.5l-5.5 7 5.5 7H9.5z" fill="currentColor"/><circle cx="8" cy="4" r="2" fill="currentColor"/></svg><h1 id="clubName">Vereinstermine</h1></div><p class="sub" id="clubSub">Veranstaltungen, Zusagen und Aufgaben</p>
-  <nav class="tabs" role="tablist" aria-label="Bereiche">
-    <button role="tab" aria-selected="true" data-v="list"><svg class="i"><use href="#i-list"/></svg>Termine</button>
-    <button role="tab" aria-selected="false" data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
-    <button role="tab" aria-selected="false" data-v="tasks"><svg class="i"><use href="#i-check"/></svg>Aufgaben <span class="badge" hidden></span></button>
+  <nav class="tabs" aria-label="Bereiche">
+    <button aria-current="page" data-v="list"><svg class="i"><use href="#i-list"/></svg>Termine</button>
+    <button data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
+    <button data-v="tasks"><svg class="i"><use href="#i-check"/></svg>Aufgaben <span class="badge" hidden></span></button>
+    <span class="tsp"></span>
+    <button class="tnew" data-plus><svg class="i"><use href="#i-plus"/></svg>Neu</button>
+    <button class="tme" data-v="me" aria-label="Dein Profil"><span class="av" data-av></span><span class="tl" data-mename>Profil</span></button>
   </nav>
 </div></header>
 <main id="main"><p class="note">Termine werden geladen …</p></main>
-<nav class="bnav" role="tablist" aria-label="Bereiche">
-  <button role="tab" aria-selected="true" data-v="list"><span class="bi"><svg class="i"><use href="#i-list"/></svg></span>Termine</button>
-  <button role="tab" aria-selected="false" data-v="cal"><span class="bi"><svg class="i"><use href="#i-cal"/></svg></span>Kalender</button>
-  <button role="tab" aria-selected="false" data-v="tasks"><span class="bi"><svg class="i"><use href="#i-check"/></svg></span>Aufgaben<span class="badge" hidden></span></button>
+<nav class="bnav" aria-label="Bereiche">
+  <button aria-current="page" data-v="list"><span class="bi"><svg class="i"><use href="#i-list"/></svg></span>Termine</button>
+  <button data-v="cal"><span class="bi"><svg class="i"><use href="#i-cal"/></svg></span>Kalender</button>
+  <button class="plus" data-plus aria-label="Neu anlegen"><span class="bi"><svg class="i"><use href="#i-plus"/></svg></span></button>
+  <button data-v="tasks"><span class="bi"><svg class="i"><use href="#i-check"/></svg></span>Aufgaben<span class="badge" hidden></span></button>
+  <button data-v="me" aria-label="Dein Profil"><span class="bi"><span class="av" data-av></span></span>Profil</button>
 </nav>
-<button class="fab" id="fab" hidden><svg class="i"><use href="#i-plus"/></svg><span id="fabT">Neu</span></button>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -515,6 +551,62 @@ function overview(){
   <div class="clegend"><span><i class="g"></i>erledigt</span><span><i></i>noch offen</span><span>Würfel antippen, um die Aufgabe zu sehen</span></div></section>`;
 }
 
+/* ---- Profil: eigene Zusagen und Aufgaben ---- */
+const initials=n=>String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>[...w][0]).join('').toUpperCase();
+const avatar=()=>{const n=initials(myName());return n?esc(n):ic('users')};
+function renderMe(M){
+  const t=iso(today()),n=myName();
+  const evs=S.events.filter(e=>endOf(e)>=t&&myInvolved(e)).sort((a,b)=>a.date.localeCompare(b.date));
+  const mine=S.tasks.filter(x=>whosOf(x).includes(S.me)||(x.done&&x.doneBy===S.me)).sort(tSort);
+  const open=mine.filter(x=>!x.done),done=mine.filter(x=>x.done);
+  let h=`<section class="pf" aria-label="Dein Profil"><span class="av big" aria-hidden="true">${avatar()}</span>
+   <div class="pfn"><h2>${n?esc(n):'Noch ohne Namen'}</h2><p>${S.admin?`<span class="role">${ic('lock','style="width:16px;height:16px"')}Vorstand</span>`:'Mitglied'}</p></div>
+   <button class="btn ${n?'g':'p'}" data-pf="name">${ic('edit','style="width:18px;height:18px"')}${n?'Name ändern':'Namen eintragen'}</button></section>
+  <div class="pfs"><div><b>${evs.length}</b><span>Zusage${evs.length===1?'':'n'}</span></div><div><b>${open.length}</b><span>Aufgabe${open.length===1?'':'n'}</span></div><div><b>${done.length}</b><span>erledigt</span></div></div>`;
+  h+=`<h2 class="month">Hier bist du dabei</h2>`;
+  h+=evs.length?evs.map(e=>card(e)).join(''):`<div class="pfnone"><p>Du hast für keine kommende Veranstaltung zugesagt.</p><button class="btn g" data-go="list">Zu den Terminen</button></div>`;
+  h+=`<h2 class="month">Deine Aufgaben</h2>`;
+  h+=open.length?open.map(x=>taskRow(x)).join(''):`<div class="pfnone"><p>Du bist für keine offene Aufgabe eingetragen.</p><button class="btn g" data-go="tasks">Zu den Aufgaben</button></div>`;
+  if(done.length)h+=`<details class="past"><summary>Von dir erledigt (${done.length})</summary>${done.map(x=>taskRow(x)).join('')}</details>`;
+  h+=`<div class="pfbox"><h2 class="month" style="margin-top:16px">Vorstand</h2>${S.admin
+    ?`<p class="hint">Du bist auf diesem Gerät als Vorstand angemeldet und kannst Veranstaltungen und Aufgaben anlegen, ändern und löschen.</p>
+      <div class="bts"><button class="btn p" data-pf="mm">${ic('users')}Mitglieder verwalten</button><button class="btn g" data-pf="bk">Daten sichern</button><button class="btn g" data-pf="ao">Vorstands-Modus beenden</button></div>
+      <p class="hint" style="margin-top:12px">„Daten sichern“ lädt alle Termine, Aufgaben und Mitglieder als Datei herunter. Bewahre sie gut auf, sie enthält die Namen aller Mitglieder.</p>`
+    :`<p class="hint">Mit der Vorstands-PIN kannst du Veranstaltungen und Aufgaben anlegen und ändern.</p><div class="bts"><button class="btn g" data-pf="pin">${ic('lock')}Als Vorstand anmelden</button></div>`}</div>
+  <div class="pfbox"><h2 class="month" style="margin-top:16px">Dieses Gerät</h2><p class="hint">Meldet dieses Gerät vom Verein ab. Deine Zusagen bleiben gespeichert.</p><div class="bts"><button class="btn g" data-pf="lo">Auf diesem Gerät abmelden</button></div></div>`;
+  M.innerHTML=h;
+}
+async function adminLogin(p){ls.set('vt_pin',p);try{await B.load()}catch{ls.set('vt_pin','');return null}if(S.admin)return true;ls.set('vt_pin','');return false}
+async function adminOff(){ls.set('vt_pin','');await B.load().catch(()=>{});render();toast('Vorstands-Modus beendet')}
+async function backup(){try{await B.load()}catch{toast('Keine Verbindung');return}
+  const blob=new Blob([JSON.stringify({gesichert:new Date().toISOString(),docs:B.cache},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vereinstermine-sicherung-'+iso(today())+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Sicherung heruntergeladen')}
+/* ---- Plus-Knopf: Vorstand wählt, was neu angelegt wird; sonst Frage nach Vorstands-Anmeldung ---- */
+function plus(){if(!S.db||!S.loaded)return;S.admin?newMenu():adminAsk(true)}
+function newMenu(){
+  const D=$('#dlg');D.dataset.ev='';S.open=null;const day=S.view==='cal'&&S.calDay?S.calDay:null;
+  const items=[['ev','cal','Neue Veranstaltung','Mit Datum, Dauer und Zusagen'],['task','check','Neue Aufgabe','Etwas, das jemand erledigen soll']];
+  if(S.view==='tasks')items.reverse();
+  D.innerHTML=`<div class="dh"><h2 style="flex:1">Was möchtest du anlegen?</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
+  <div class="db"><div class="pick">${items.map(([k,i,a,b])=>`<button data-pick="${k}"><span class="pi">${ic(i)}</span><span><b>${a}</b><small>${b}</small></span>${ic('right')}</button>`).join('')}</div></div>`;
+  if(!D.open)D.showModal();
+  for(const b of D.querySelectorAll('[data-pick]'))b.onclick=()=>b.dataset.pick==='task'?taskEditor(null,''):editor(null,day);
+}
+function adminAsk(fromPlus){
+  const D=$('#dlg');D.dataset.ev='';S.open=null;
+  D.innerHTML=`<div class="dh"><h2 style="flex:1">Als Vorstand anmelden?</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
+  <form class="db" id="af"><p class="hint" style="margin-top:12px">${fromPlus?'Neue Veranstaltungen und Aufgaben legt der Vorstand an. ':''}Gehörst du zum Vorstand? Dann melde dich mit der Vorstands-PIN an.</p>
+   <label for="a_p">Vorstands-PIN</label><input id="a_p" type="password" required autocomplete="off">
+   <p class="err" id="aerr" hidden></p>
+   <div class="acts"><button type="button" class="btn g" id="acan">Nein, danke</button><button class="btn p" id="ago">Anmelden</button></div></form>`;
+  if(!D.open)D.showModal();setTimeout(()=>$('#a_p')?.focus(),50);
+  $('#acan').onclick=()=>D.close();
+  $('#af').onsubmit=async ev=>{ev.preventDefault();const p=$('#a_p').value.trim(),b=$('#ago');if(!p||b.disabled)return;
+    b.disabled=true;b.textContent='Prüfe …';const ok=await adminLogin(p);
+    if(ok){toast('Vorstands-Modus aktiv');render();if(fromPlus)newMenu();else D.close();return}
+    b.disabled=false;b.textContent='Anmelden';const e=$('#aerr');e.hidden=false;e.textContent=ok===null?'Keine Verbindung. Bitte später noch einmal versuchen.':'Die PIN stimmt nicht.';$('#a_p').select()};
+}
+
 /* ---- Bewegung ---- */
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let enterT;
@@ -529,16 +621,14 @@ function render(){
   const M=$('#main');
   const ot=S.tasks.filter(t=>!t.done).length;
   for(const b of $$('.badge')){b.hidden=!ot;b.textContent=ot}
-  for(const b of $$('[data-v]'))b.setAttribute('aria-selected',b.dataset.v===S.view);
-  const fab=$('#fab');
-  if(S.view==='tasks'){fab.hidden=!(S.db&&S.admin);$('#fabT').textContent='Neue Aufgabe'}
-  else{fab.hidden=!S.admin;$('#fabT').textContent='Neue Veranstaltung'}
+  for(const b of $$('[data-v]'))b.setAttribute('aria-current',b.dataset.v===S.view?'page':'false');
+  for(const a of $$('[data-av]'))a.innerHTML=avatar();
+  for(const a of $$('[data-mename]'))a.textContent=myName()||'Profil';
   if(!S.db){M.innerHTML=`<div class="note">${S.loaded?'Die gemeinsamen Daten sind gerade nicht erreichbar. Bitte prüfe deine Internetverbindung und lade die Seite neu.':'Verbindung wird hergestellt …'}</div>`;return}
   if(!S.loaded){M.innerHTML='<p class="note">Termine werden geladen …</p>';return}
   const nv=$('#nameI')?.value||'',nfoc=document.activeElement?.id==='nameI';
-  const mb=$('#meb');mb.hidden=!(S.me&&S.canWrite);$('#mebT').textContent=myName()||'Name eintragen';
-  if(S.view==='cal')renderCal(M);else if(S.view==='tasks')renderTasks(M);else renderList(M);
-  if(S.me&&S.canWrite&&!myName())M.insertAdjacentHTML('afterbegin',`<div class="tip">${ic('users','style="color:var(--red)"')}<div style="flex:1"><p><b>Wie heißt du?</b> Trag einmal deinen Namen ein, damit alle sehen, wer kommt und wer was übernimmt.</p>
+  if(S.view==='cal')renderCal(M);else if(S.view==='tasks')renderTasks(M);else if(S.view==='me')renderMe(M);else renderList(M);
+  if(S.me&&S.canWrite&&!myName()&&S.view!=='me')M.insertAdjacentHTML('afterbegin',`<div class="tip">${ic('users','style="color:var(--red)"')}<div style="flex:1"><p><b>Wie heißt du?</b> Trag einmal deinen Namen ein, damit alle sehen, wer kommt und wer was übernimmt.</p>
     <form class="namef" id="nameF"><input id="nameI" maxlength="40" placeholder="Dein Name" aria-label="Dein Name" autocomplete="name"><button class="btn p">Speichern</button></form></div></div>`);
   if(nv&&$('#nameI'))$('#nameI').value=nv;if(nfoc)$('#nameI')?.focus();
   if(S.open&&$('#dlg').open)openEvent(S.open);
@@ -702,19 +792,16 @@ function taskEditor(t,eid){
 }
 
 /* ---- Name & Konto ---- */
-function askName(then,full,preset){
+function askName(then,preset){
   const D=$('#dlg');D.dataset.ev='';const from=S.open;S.open=null;
   const others=Object.keys(S.members).filter(u=>u!==S.me&&S.members[u]?.name).sort((x,y)=>nm(x).localeCompare(nm(y)));
   const back=()=>{if(then)then();else if(from)openEvent(from);else D.close()};
-  D.innerHTML=`<div class="dh"><h2 style="flex:1">${myName()?'Dein Profil':'Wie heißt du?'}</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
+  D.innerHTML=`<div class="dh"><h2 style="flex:1">${myName()?'Dein Name':'Wie heißt du?'}</h2><button class="x" id="cl" aria-label="Schließen">×</button></div>
   <div class="db"><form id="nf"><p class="hint" style="margin-top:12px">Damit alle sehen, wer zusagt oder Aufgaben übernimmt.</p>
   <label for="n_n">Dein Name</label><input id="n_n" required maxlength="40" autocomplete="name" value="${esc(myName())}" placeholder="z. B. Anna Müller">
   <div class="acts"><button type="button" class="btn g" id="ncan">Abbrechen</button><button class="btn p">Speichern</button></div></form>
   ${!myName()&&others.length?`<div class="acc"><label for="n_c">Schon auf einem anderen Gerät eingetragen?</label><p class="hint">Dann wähle deinen Namen. Deine Zusagen sind dann auch hier.</p>
    <div class="row"><select id="n_c"><option value="">Name auswählen …</option>${others.map(u=>`<option value="${esc(u)}">${esc(nm(u))}</option>`).join('')}</select><button type="button" class="btn g" id="n_cb">Das bin ich</button></div></div>`:''}
-  ${full?`<div class="acc"><label>Vorstand</label>${S.admin?`<p class="hint">Du bist als Vorstand angemeldet und kannst Veranstaltungen anlegen, ändern und löschen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="n_mm">${ic('users')}Mitglieder verwalten</button><button type="button" class="btn g" id="n_bk">Daten sichern</button><button type="button" class="btn g" id="n_ao">Vorstands-Modus beenden</button></div><p class="hint">„Daten sichern“ lädt alle Termine, Aufgaben und Mitglieder als Datei herunter. Bewahre sie gut auf, sie enthält die Namen aller Mitglieder.</p>`
-   :`<p class="hint">Mit der Vorstands-PIN kannst du Veranstaltungen anlegen und ändern.</p><div class="row"><input id="n_p" type="password" autocomplete="off" placeholder="Vorstands-PIN" aria-label="Vorstands-PIN"><button type="button" class="btn g" id="n_pb">Freischalten</button></div>`}</div>
-   <div class="acc"><button type="button" class="btn g" id="n_lo">Auf diesem Gerät abmelden</button></div>`:''}
   </div>`;
   if(!D.open)D.showModal();if(!myName())setTimeout(()=>$('#n_n')?.focus(),50);
   $('#ncan').onclick=()=>from?openEvent(from):D.close();
@@ -728,13 +815,6 @@ function askName(then,full,preset){
   $('#nf').onsubmit=ev=>{ev.preventDefault();check()};
   if(preset){$('#n_n').value=preset;check()}
   $('#n_cb')&&($('#n_cb').onclick=()=>{const u=$('#n_c').value;if(!u)return;S.me=u;ls.set('vt_me',u);toast('Willkommen zurück, '+nm(u));render();back()});
-  $('#n_pb')&&($('#n_pb').onclick=async()=>{const p=$('#n_p').value.trim();if(!p)return;ls.set('vt_pin',p);await B.load();if(S.admin){toast('Vorstands-Modus aktiv');D.close()}else{ls.set('vt_pin','');toast('PIN ist falsch')}});
-  $('#n_mm')&&($('#n_mm').onclick=()=>membersDialog());
-  $('#n_bk')&&($('#n_bk').onclick=async()=>{try{await B.load()}catch{toast('Keine Verbindung');return}
-    const blob=new Blob([JSON.stringify({gesichert:new Date().toISOString(),docs:B.cache},null,1)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vereinstermine-sicherung-'+iso(today())+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Sicherung heruntergeladen')});
-  $('#n_ao')&&($('#n_ao').onclick=async()=>{ls.set('vt_pin','');await B.load();D.close();toast('Vorstands-Modus beendet')});
-  $('#n_lo')&&($('#n_lo').onclick=()=>{ls.set('vt_code','');ls.set('vt_pin','');D.close();location.reload()});
 }
 /* ---- Mitglieder zusammenführen / verwalten (Vorstand) ---- */
 function mergeInto(src,dst,quiet){
@@ -764,7 +844,7 @@ function membersDialog(){
    ${L.map(row).join('')||'<p class="hint">Noch hat sich niemand eingetragen.</p>'}
    <div class="acts"><button class="btn g" id="mmb">Zurück</button></div></div>`;
   if(!D.open)D.showModal();
-  $('#mmb').onclick=()=>askName(null,true);
+  $('#mmb').onclick=()=>D.close();
   D.querySelector('.db').onclick=ev=>{const b=ev.target.closest('[data-m]');if(!b)return;const rw=b.closest('.mrow'),u=rw.dataset.u,m=b.dataset.m;
     if(m==='ren'||m==='mer'){for(const e of rw.querySelectorAll('.ed'))e.classList.toggle('on',e.dataset.ed===m&&!e.classList.contains('on'));return}
     if(m==='rens'){const v=rw.querySelector('[data-ed=ren] input').value.trim().replace(/\s+/g,' ').slice(0,40);if(!v)return;
@@ -853,19 +933,24 @@ $('#main').addEventListener('click',ev=>{
   if(b?.dataset.lf){S.lf=b.dataset.lf;render();animIn();return}
   if(b?.dataset.tf){S.tf=b.dataset.tf;render();animIn();return}
   if(b?.hasAttribute('data-tmine')){S.tmine=!S.tmine;render();animIn();return}
+  if(b?.dataset.go){go(b.dataset.go);return}
+  if(b?.dataset.pf){const k=b.dataset.pf;
+    if(k==='name')askName(null);else if(k==='mm'&&S.admin)membersDialog();else if(k==='bk'&&S.admin)backup();else if(k==='ao')adminOff();else if(k==='pin')adminAsk(false);
+    else if(k==='lo'){if(b.dataset.sure){ls.set('vt_code','');ls.set('vt_pin','');location.reload()}else{b.dataset.sure=1;b.textContent='Wirklich abmelden?';b.style.color='var(--bad)'}}
+    return}
   if(b?.dataset.new){if(!S.admin)return;b.dataset.new==='task'?taskEditor(null,''):editor(null);return}
   if(taskAct(ev))return;
   if(S.view==='cal'&&calClick(ev))return;
   const c=ev.target.closest('.ev,.ce');if(c)openEvent(c.dataset.id);
 });
-$('#main').addEventListener('submit',ev=>{if(ev.target.id!=='nameF')return;ev.preventDefault();const v=$('#nameI').value.trim().slice(0,40);if(!v)return;askName(null,false,v)});
-$('#meb').onclick=()=>askName(null,true);
+$('#main').addEventListener('submit',ev=>{if(ev.target.id!=='nameF')return;ev.preventDefault();const v=$('#nameI').value.trim().slice(0,40);if(!v)return;askName(null,v)});
 $('#main').addEventListener('keydown',ev=>{
   if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('.cd[data-date]')){ev.preventDefault();calClick({target:ev.target})}
 });
 document.addEventListener('keydown',ev=>{if(S.view==='cal'&&!$('#dlg').open&&!ev.target.matches('input,textarea,select')&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight'))$(ev.key==='ArrowLeft'?'#pm':'#nm')?.click()});
-$('#fab').onclick=()=>!S.admin?0:S.view==='tasks'?taskEditor(null,''):editor(null,S.view==='cal'&&S.calDay?S.calDay:null);
-for(const t of $$('[data-v]'))t.onclick=()=>{const ch=S.view!==t.dataset.v;S.view=t.dataset.v;S.calDay=null;render();if(ch)animIn();window.scrollTo(0,0)};
+for(const b of $$('[data-plus]'))b.onclick=plus;
+const go=v=>{const ch=S.view!==v;S.view=v;S.calDay=null;render();if(ch)animIn();window.scrollTo(0,0)};
+for(const t of $$('[data-v]'))t.onclick=()=>go(t.dataset.v);
 
 /* ---- Verbindung zur eigenen Datenbank (Supabase) ---- */
 const B={cache:{},L:[],pending:0,role:null,t:null,
