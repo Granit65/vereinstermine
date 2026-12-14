@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Sicherheit: erlaubt nur eigene Skripte, Google-Schriften und die eigene Supabase-Datenbank.
+     Wenn sich die Supabase-Adresse in CFG unten ändert, hier bei connect-src mit ändern. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ldkpxnjffvbottunjviw.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
 <title>Vereinstermine</title>
 <meta name="theme-color" content="#b3201f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -264,6 +268,9 @@ const CFG={
   key:'sb_publishable_WgrYZMHzdhZID21RH-gmsw_wJ-25kS5'   // Supabase "anon public" bzw. "publishable" Schlüssel
 };
 /* ============================================ */
+/* Sicherheit: nur über HTTPS und nicht in fremden Seiten eingebettet laufen */
+if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https:'+location.href.slice(5));
+if(window.top!==window.self){try{window.top.location=window.location.href}catch{document.documentElement.innerHTML='';throw new Error('In fremder Seite eingebettet')}}
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -638,7 +645,7 @@ function askName(then,full,preset){
   <div class="acts"><button type="button" class="btn g" id="ncan">Abbrechen</button><button class="btn p">Speichern</button></div></form>
   ${!myName()&&others.length?`<div class="acc"><label for="n_c">Schon auf einem anderen Gerät eingetragen?</label><p class="hint">Dann wähle deinen Namen. Deine Zusagen sind dann auch hier.</p>
    <div class="row"><select id="n_c"><option value="">Name auswählen …</option>${others.map(u=>`<option value="${esc(u)}">${esc(nm(u))}</option>`).join('')}</select><button type="button" class="btn g" id="n_cb">Das bin ich</button></div></div>`:''}
-  ${full?`<div class="acc"><label>Vorstand</label>${S.admin?`<p class="hint">Du bist als Vorstand angemeldet und kannst Veranstaltungen anlegen, ändern und löschen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="n_mm">${ic('users')}Mitglieder verwalten</button><button type="button" class="btn g" id="n_ao">Vorstands-Modus beenden</button></div>`
+  ${full?`<div class="acc"><label>Vorstand</label>${S.admin?`<p class="hint">Du bist als Vorstand angemeldet und kannst Veranstaltungen anlegen, ändern und löschen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="n_mm">${ic('users')}Mitglieder verwalten</button><button type="button" class="btn g" id="n_bk">Daten sichern</button><button type="button" class="btn g" id="n_ao">Vorstands-Modus beenden</button></div><p class="hint">„Daten sichern“ lädt alle Termine, Aufgaben und Mitglieder als Datei herunter. Bewahre sie gut auf, sie enthält die Namen aller Mitglieder.</p>`
    :`<p class="hint">Mit der Vorstands-PIN kannst du Veranstaltungen anlegen und ändern.</p><div class="row"><input id="n_p" type="password" autocomplete="off" placeholder="Vorstands-PIN" aria-label="Vorstands-PIN"><button type="button" class="btn g" id="n_pb">Freischalten</button></div>`}</div>
    <div class="acc"><button type="button" class="btn g" id="n_lo">Auf diesem Gerät abmelden</button></div>`:''}
   </div>`;
@@ -656,6 +663,9 @@ function askName(then,full,preset){
   $('#n_cb')&&($('#n_cb').onclick=()=>{const u=$('#n_c').value;if(!u)return;S.me=u;ls.set('vt_me',u);toast('Willkommen zurück, '+nm(u)+'!');render();back()});
   $('#n_pb')&&($('#n_pb').onclick=async()=>{const p=$('#n_p').value.trim();if(!p)return;ls.set('vt_pin',p);await B.load();if(S.admin){toast('Vorstands-Modus aktiv');D.close()}else{ls.set('vt_pin','');toast('PIN ist falsch')}});
   $('#n_mm')&&($('#n_mm').onclick=()=>membersDialog());
+  $('#n_bk')&&($('#n_bk').onclick=async()=>{try{await B.load()}catch{toast('Keine Verbindung');return}
+    const blob=new Blob([JSON.stringify({gesichert:new Date().toISOString(),docs:B.cache},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vereinstermine-sicherung-'+iso(today())+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Sicherung heruntergeladen')});
   $('#n_ao')&&($('#n_ao').onclick=async()=>{ls.set('vt_pin','');await B.load();D.close();toast('Vorstands-Modus beendet')});
   $('#n_lo')&&($('#n_lo').onclick=()=>{ls.set('vt_code','');ls.set('vt_pin','');D.close();location.reload()});
 }
