@@ -1,0 +1,12 @@
+{
+  "appId": "de.vereinstermine.app",
+  "appName": "Vereinstermine",
+  "webDir": "www",
+  "backgroundColor": "#b3201f",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "launchAutoHide": true, "backgroundColor": "#b3201f", "showSpinner": false },
+    "StatusBar": { "overlaysWebView": true, "style": "DARK" }
+  }
+}

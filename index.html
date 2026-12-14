@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Sicherheit: erlaubt nur eigene Skripte, Google-Schriften und die eigene Supabase-Datenbank.
      Wenn sich die Supabase-Adresse in CFG unten ändert, hier bei connect-src mit ändern. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ldkpxnjffvbottunjviw.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ldkpxnjffvbottunjviw.supabase.co; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <title>Vereinstermine</title>
 <meta name="theme-color" content="#b3201f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vereinstermine">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Als App installierbar: Beschreibung der App und App-Symbole -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -101,6 +106,9 @@ textarea{min-height:90px;resize:vertical}
 .err{color:var(--red);font-weight:600;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.on{opacity:1}
+.offl{max-width:820px;margin:12px auto 0;padding:12px 16px;border-radius:14px;background:var(--maybg);color:var(--may);font-weight:600;width:calc(100% - 2*max(5vw,16px))}
+.offl[hidden]{display:none}
+.steps{margin:8px 0 0;padding-left:22px}.steps li{margin:4px 0}
 .calh{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
 .calh h2{font-size:30px;flex:1}
 .nav{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
@@ -243,6 +251,7 @@ textarea{min-height:90px;resize:vertical}
     <button role="tab" aria-selected="false" data-v="tasks"><svg class="i"><use href="#i-check"/></svg>Aufgaben <span class="badge" hidden></span></button>
   </nav>
 </div></header>
+<div class="offl" id="offl" role="status" hidden></div>
 <main id="main"><p class="note">Termine werden geladen …</p></main>
 <nav class="bnav" role="tablist" aria-label="Bereiche">
   <button role="tab" aria-selected="true" data-v="list"><svg class="i"><use href="#i-list"/></svg>Termine</button>
@@ -360,6 +369,7 @@ function renderList(M){
   if(S.lf==='mine'){up=up.filter(myInvolved);past=[]}
   let h='';
   if(!ls.get('vt_tip'))h+=`<div class="tip">${ic('q','style="color:var(--red)"')}<p>Tippe auf einen Termin, um <b>zu- oder abzusagen</b>.</p><button class="x" id="tipx" aria-label="Hinweis schließen">×</button></div>`;
+  if(APP.canOffer()&&!ls.get('vt_apptip')&&ls.get('vt_tip')&&myName())h+=`<div class="tip">${ic('plus','style="color:var(--red)"')}<p><b>Als App aufs Handy:</b> Leg die Termine wie eine App auf deinen Startbildschirm.<br><button type="button" class="btn g" id="apph" style="margin-top:8px">${APP.prompt?'Jetzt installieren':'So geht’s'}</button></p><button class="x" id="apptipx" aria-label="Hinweis schließen">×</button></div>`;
   if(!S.canWrite)h+='<div class="note">Du kannst alles ansehen, dich aber noch nicht eintragen. Bitte lade die Seite neu.</div>';
   h+=`<div class="filters" role="group" aria-label="Filter">${[['all','Alle'],['mine','Ich bin dabei']].map(([k,l])=>`<button data-lf="${k}" aria-pressed="${S.lf===k}">${l}</button>`).join('')}</div>`;
   if(!up.length){
@@ -628,6 +638,7 @@ function askName(then,full,preset){
    <div class="row"><select id="n_c"><option value="">Name auswählen …</option>${others.map(u=>`<option value="${esc(u)}">${esc(nm(u))}</option>`).join('')}</select><button type="button" class="btn g" id="n_cb">Das bin ich</button></div></div>`:''}
   ${full?`<div class="acc"><label>Vorstand</label>${S.admin?`<p class="hint">Du bist als Vorstand angemeldet und kannst Veranstaltungen anlegen, ändern und löschen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="n_mm">${ic('users')}Mitglieder verwalten</button><button type="button" class="btn g" id="n_bk">Daten sichern</button><button type="button" class="btn g" id="n_ao">Vorstands-Modus beenden</button></div><p class="hint">„Daten sichern“ lädt alle Termine, Aufgaben und Mitglieder als Datei herunter. Bewahre sie gut auf, sie enthält die Namen aller Mitglieder.</p>`
    :`<p class="hint">Mit der Vorstands-PIN kannst du Veranstaltungen anlegen und ändern.</p><div class="row"><input id="n_p" type="password" autocomplete="off" placeholder="Vorstands-PIN" aria-label="Vorstands-PIN"><button type="button" class="btn g" id="n_pb">Freischalten</button></div>`}</div>
+   ${APP.section()}
    <div class="acc"><button type="button" class="btn g" id="n_lo">Auf diesem Gerät abmelden</button></div>`:''}
   </div>`;
   if(!D.open)D.showModal();if(!myName())setTimeout(()=>$('#n_n')?.focus(),50);
@@ -648,7 +659,8 @@ function askName(then,full,preset){
     const blob=new Blob([JSON.stringify({gesichert:new Date().toISOString(),docs:B.cache},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vereinstermine-sicherung-'+iso(today())+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Sicherung heruntergeladen')});
   $('#n_ao')&&($('#n_ao').onclick=async()=>{ls.set('vt_pin','');await B.load();D.close();toast('Vorstands-Modus beendet')});
-  $('#n_lo')&&($('#n_lo').onclick=()=>{ls.set('vt_code','');ls.set('vt_pin','');D.close();location.reload()});
+  $('#n_lo')&&($('#n_lo').onclick=()=>{ls.set('vt_code','');ls.set('vt_pin','');ls.set('vt_last','');D.close();location.reload()});
+  $('#n_in')&&($('#n_in').onclick=()=>APP.install());
 }
 /* ---- Mitglieder zusammenführen / verwalten (Vorstand) ---- */
 function mergeInto(src,dst,quiet){
@@ -756,6 +768,8 @@ $('#dlg').addEventListener('close',()=>{S.open=null;$('#dlg').dataset.ev=''});
 $('#main').addEventListener('click',ev=>{
   const b=ev.target.closest('button');
   if(b?.id==='tipx'){ls.set('vt_tip','1');b.closest('.tip').remove();return}
+  if(b?.id==='apptipx'){ls.set('vt_apptip','1');b.closest('.tip').remove();return}
+  if(b?.id==='apph'){APP.prompt?APP.install():APP.help();return}
   if(b?.dataset.lf){S.lf=b.dataset.lf;render();return}
   if(b?.dataset.tf){S.tf=b.dataset.tf;render();return}
   if(b?.hasAttribute('data-tmine')){S.tmine=!S.tmine;render();return}
@@ -773,6 +787,30 @@ document.addEventListener('keydown',ev=>{if(S.view==='cal'&&!$('#dlg').open&&!ev
 $('#fab').onclick=()=>!S.admin?0:S.view==='tasks'?taskEditor(null,''):editor(null,S.view==='cal'&&S.calDay?S.calDay:null);
 for(const t of $$('[data-v]'))t.onclick=()=>{S.view=t.dataset.v;S.calDay=null;render();window.scrollTo(0,0)};
 
+/* ---- Als App auf dem Handy (installierbare Web-App) ---- */
+const APP={prompt:null,
+  native:!!window.Capacitor?.isNativePlatform?.(),
+  installed:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+  ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+  mobile:()=>matchMedia('(pointer:coarse)').matches,
+  canOffer(){return!APP.native&&!APP.installed()&&(!!APP.prompt||APP.mobile())},
+  async install(){const p=APP.prompt;if(!p)return;APP.prompt=null;p.prompt();try{const r=await p.userChoice;if(r.outcome==='accepted'){ls.set('vt_apptip','1');toast('App wird installiert')}}catch{}render()},
+  section(bare){if(APP.native)return'';
+    let h=bare?'<div>':'<div class="acc"><label>Als App auf dem Handy</label>';
+    if(APP.installed())return h+'<p class="hint">Du nutzt die Termine schon als App. Neue Versionen kommen von selbst.</p></div>';
+    if(APP.prompt)return h+`<p class="hint">Leg die Termine wie eine App auf deinen Startbildschirm. Sie startet dann schnell und im Vollbild.</p><button type="button" class="btn p" id="n_in">App installieren</button></div>`;
+    if(APP.ios)return h+`<ol class="steps"><li>Diese Seite in <b>Safari</b> öffnen.</li><li>Unten auf <b>Teilen</b> tippen (Viereck mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b> tippen.</li></ol><p class="hint">Beim ersten Öffnen der App gibst du einmal den Vereinscode ein.</p></div>`;
+    return h+`<ol class="steps"><li>Diese Seite in <b>Chrome</b> öffnen.</li><li>Oben rechts auf die <b>drei Punkte</b> tippen.</li><li><b>„Zum Startbildschirm hinzufügen“</b> oder <b>„App installieren“</b> wählen.</li></ol></div>`}
+};
+APP.help=()=>{const D=$('#dlg');D.dataset.ev='';S.open=null;
+  D.innerHTML=`<div class="dh"><h2 style="flex:1">Als App aufs Handy</h2><button class="x" id="cl" aria-label="Schließen">×</button></div><div class="db" style="padding-top:12px">${APP.section(true)}</div>`;
+  if(!D.open)D.showModal();$('#cl').onclick=()=>D.close();$('#n_in')&&($('#n_in').onclick=()=>{D.close();APP.install()})};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();APP.prompt=e;render()});
+addEventListener('appinstalled',()=>{APP.prompt=null;ls.set('vt_apptip','1');render()});
+/* Hilfsprogramm für Schnellstart und Offline-Anzeige; holt immer zuerst die neueste Version */
+if('serviceWorker' in navigator&&!APP.native&&(location.protocol==='https:'||location.hostname==='localhost'))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
+
 /* ---- Verbindung zur eigenen Datenbank (Supabase) ---- */
 const B={cache:{},L:[],pending:0,role:null,t:null,
   async call(fn,args){
@@ -780,7 +818,14 @@ const B={cache:{},L:[],pending:0,role:null,t:null,
     const res=await fetch(CFG.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify({p_code:ls.get('vt_code')||'',p_admin:ls.get('vt_pin')||'',...args})});
     const txt=await res.text();if(!res.ok){let m=txt;try{m=JSON.parse(txt).message||txt}catch{}const e=new Error(m);e.status=res.status;e.bad=/Vereinscode/.test(m);throw e}
     return txt?JSON.parse(txt):null},
-  async load(){const d=await B.call('app_load',{});B.role=d.role;S.admin=d.role==='admin';const c={};for(const x of d.docs||[])c[x.path]=x.data;B.cache=c;B.notify();return d},
+  async load(){let d;try{d=await B.call('app_load',{})}catch(e){if(!e.status)B.off(true);throw e}
+    B.off(false);B.use(d);ls.set('vt_last',JSON.stringify({code:ls.get('vt_code'),t:Date.now(),role:d.role,docs:d.docs||[]}));return d},
+  use(d){B.role=d.role;S.admin=d.role==='admin';const c={};for(const x of d.docs||[])c[x.path]=x.data;B.cache=c;B.notify()},
+  /* Ohne Internet: zuletzt geladenen Stand von diesem Gerät zeigen */
+  fromLast(){try{const l=JSON.parse(ls.get('vt_last')||'null');if(!l||l.code!==ls.get('vt_code'))return false;B.lastT=l.t;B.use(l);B.off(true);return true}catch{return false}},
+  off(v){S.offline=v;const o=$('#offl');if(!o)return;o.hidden=!v;
+    if(v){const t=B.lastT?new Date(B.lastT):null;o.textContent='Keine Internetverbindung. '+(t?`Du siehst den Stand vom ${t.getDate()}.${t.getMonth()+1}. um ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} Uhr. `:'')+'Zusagen und Änderungen gehen erst wieder mit Internet.'}
+    else B.lastT=Date.now()},
   notify(){for(const l of B.L){
     if(l.n){const pre=l.n+'/';l.cb({docs:Object.keys(B.cache).filter(k=>k.startsWith(pre)).map(k=>({id:k.slice(pre.length),data:()=>B.cache[k]})),metadata:{hasPendingWrites:B.pending>0}})}
     else l.cb({exists:l.p in B.cache,data:()=>B.cache[l.p]})}},
@@ -801,8 +846,8 @@ function renderLogin(err){
 async function enter(){
   if(!CFG.url||!CFG.key){document.body.classList.add('locked');$('#main').innerHTML='<div class="note">Die App ist noch nicht mit der Datenbank verbunden. Bitte trage oben im Code die Supabase-Adresse und den Schlüssel ein (siehe Anleitung).</div>';return}
   if(!ls.get('vt_code'))return renderLogin();
-  try{await B.load()}catch(e){if(e.bad){ls.set('vt_code','');return renderLogin('Der Vereinscode stimmt nicht. Bitte noch einmal versuchen.')}
-    $('#main').innerHTML='<div class="note">Keine Verbindung zur Datenbank. Bitte prüfe deine Internetverbindung und lade die Seite neu.</div>';return}
+  try{await B.load()}catch(e){if(e.bad){ls.set('vt_code','');ls.set('vt_last','');return renderLogin('Der Vereinscode stimmt nicht. Bitte noch einmal versuchen.')}
+    if(!B.fromLast()){$('#main').innerHTML='<div class="note">Keine Verbindung zur Datenbank. Bitte prüfe deine Internetverbindung und lade die Seite neu.</div>';return}}
   document.body.classList.remove('locked');S.db=B.db;S.loaded=true;
   if(!S.me){S.me=ls.get('vt_me');if(!S.me){S.me=rid()+rid();ls.set('vt_me',S.me)}}
   if(!B.started){B.started=true;
@@ -812,6 +857,7 @@ async function enter(){
     B.db.doc('config/club').onSnapshot(s=>{const c=s.exists?s.data():null;if(c?.name){$('#clubName').textContent=c.name;document.title=c.name+' · Termine'}if(c?.sub)$('#clubSub').textContent=c.sub});
     setInterval(()=>{if(document.visibilityState==='visible'&&!B.pending)B.load().catch(()=>{})},15000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')B.load().catch(()=>{})});
+    addEventListener('online',()=>B.load().catch(()=>{}));
   }
   B.notify();
 }

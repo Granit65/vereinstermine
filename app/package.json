@@ -1,0 +1,24 @@
+{
+  "name": "vereinstermine-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Handy-App (Play Store / App Store) für die Vereinstermine, gebaut mit Capacitor aus der index.html",
+  "scripts": {
+    "web": "node scripts/copy-web.mjs",
+    "sync": "node scripts/copy-web.mjs && cap sync",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#b3201f' --iconBackgroundColorDark '#7c1514' --splashBackgroundColor '#b3201f' --splashBackgroundColorDark '#141211'",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

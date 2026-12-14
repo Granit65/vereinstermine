@@ -1,0 +1,41 @@
+# Baut automatisch eine Test-Version der Android-App (APK-Datei) aus der aktuellen Vereinsseite.
+# Die Datei findet man danach auf GitHub unter "Actions" beim jeweiligen Lauf ganz unten bei "Artifacts".
+# Sie ist nur zum Ausprobieren gedacht und nicht für den Play Store.
+name: Android-Test-App bauen
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['index.html', 'icons/**', 'manifest.webmanifest', 'app/**', '.github/workflows/android-test-app.yml']
+  push:
+    branches: [main]
+    paths: ['index.html', 'icons/**', 'manifest.webmanifest', 'app/**', '.github/workflows/android-test-app.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run sync -- android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vereinstermine-test-app
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
