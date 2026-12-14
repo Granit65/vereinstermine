@@ -268,6 +268,8 @@ main[data-enter]>*:nth-child(2){animation-delay:40ms}main[data-enter]>*:nth-chil
 main[data-enter]>*:nth-child(4){animation-delay:120ms}main[data-enter]>*:nth-child(5){animation-delay:160ms}
 main[data-enter]>*:nth-child(n+6){animation-delay:200ms}
 main[data-enter=next]>*,main[data-enter=prev]>*{animation:none}
+main[data-enter=swl]>*{animation:fromR .34s var(--ease) both}main[data-enter=swr]>*{animation:fromL .34s var(--ease) both}
+main{touch-action:pan-y pinch-zoom}main.drag{transition:none}main.back{transition:transform .25s var(--ease),opacity .25s var(--ease)}
 main[data-enter=next] .cal{animation:fromR .32s var(--ease) both}main[data-enter=prev] .cal{animation:fromL .32s var(--ease) both}
 main[data-enter] .pbar i{animation:grow .7s .15s var(--ease) both}
 .login{animation:rise .45s var(--ease) both}
@@ -949,7 +951,30 @@ $('#main').addEventListener('keydown',ev=>{
 });
 document.addEventListener('keydown',ev=>{if(S.view==='cal'&&!$('#dlg').open&&!ev.target.matches('input,textarea,select')&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight'))$(ev.key==='ArrowLeft'?'#pm':'#nm')?.click()});
 for(const b of $$('[data-plus]'))b.onclick=plus;
-const go=v=>{const ch=S.view!==v;S.view=v;S.calDay=null;render();if(ch)animIn();window.scrollTo(0,0)};
+const go=(v,dir)=>{const ch=S.view!==v;S.view=v;S.calDay=null;render();if(ch)animIn(dir);window.scrollTo(0,0)};
+/* ---- Wischen (Handy/Tablet): links/rechts wechselt den Bereich ---- */
+{ const ORDER=['list','cal','tasks','me'],M=$('#main');let T=null;
+  const hScroll=el=>{for(;el&&el!==M;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+1)return true}return false};
+  const reset=anim=>{if(anim&&!calm()){M.classList.add('back');setTimeout(()=>M.classList.remove('back'),260)}M.style.transform='';M.style.opacity=''};
+  M.addEventListener('touchstart',ev=>{T=null;
+    if(ev.touches.length!==1||$('#dlg').open||document.body.classList.contains('locked')||!S.loaded)return;
+    const t=ev.touches[0],el=ev.target;
+    if(t.clientX<24||t.clientX>innerWidth-24)return; /* Bildschirmrand gehört dem System (Zurück-Geste) */
+    if(el.closest('input,textarea,select,details[open] summary')||hScroll(el))return;
+    T={x:t.clientX,y:t.clientY,t:Date.now(),dir:0}},{passive:true});
+  M.addEventListener('touchmove',ev=>{if(!T)return;const t=ev.touches[0],dx=t.clientX-T.x,dy=t.clientY-T.y;
+    if(!T.dir){if(Math.abs(dx)<12&&Math.abs(dy)<12)return;T.dir=Math.abs(dx)>Math.abs(dy)*1.4?1:-1}
+    if(T.dir<0)return;T.dx=dx;
+    if(!calm()){const i=ORDER.indexOf(S.view),edge=(dx>0&&i===0)||(dx<0&&i===ORDER.length-1);
+      M.classList.add('drag');M.style.transform=`translateX(${dx*(edge?.12:.3)}px)`;M.style.opacity=String(1-Math.min(Math.abs(dx)/900,.25))}},{passive:true});
+  const end=()=>{if(!T)return;const o=T;T=null;M.classList.remove('drag');if(o.dir!==1){reset(false);return}
+    const dx=o.dx||0,fast=Math.abs(dx)/Math.max(Date.now()-o.t,1)>.35;
+    if(!(Math.abs(dx)>70||(fast&&Math.abs(dx)>30))){reset(true);return}
+    const i=ORDER.indexOf(S.view),j=i<0?0:i+(dx<0?1:-1);
+    if(j<0||j>=ORDER.length){reset(true);return}
+    reset(false);go(ORDER[j],dx<0?'swl':'swr')};
+  M.addEventListener('touchend',end);M.addEventListener('touchcancel',()=>{T=null;M.classList.remove('drag');reset(false)});
+}
 for(const t of $$('[data-v]'))t.onclick=()=>go(t.dataset.v);
 
 /* ---- Verbindung zur eigenen Datenbank (Supabase) ---- */
