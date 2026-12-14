@@ -1,5 +1,6 @@
--- VORSCHLAG, noch NICHT in Supabase ausgeführt (erst nach Freigabe durch Max).
--- Ändert nichts an den Daten, nur an den Regeln. Die App funktioniert danach wie bisher.
+-- Verschärfung der Regeln, mit Freigabe von Max am 14.12.2026 in Supabase eingespielt
+-- (Migration "sicherheit_verschaerfung"). Ersetzt die gleichnamigen Funktionen aus 01_aktueller_stand.sql.
+-- Ändert nichts an den Daten, nur an den Regeln.
 
 -- 1) Falsche Vorstands-PIN: 1 Sekunde Wartezeit, damit niemand viele PINs schnell durchprobieren kann.
 --    (Beim falschen Vereinscode gibt es diese Bremse schon.)

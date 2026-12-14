@@ -1,4 +1,5 @@
--- Vereinstermine: Datenbank-Regeln, wie sie am 14.12.2026 in Supabase eingerichtet sind.
+-- Vereinstermine: Datenbank-Regeln, wie sie am 14.12.2026 in Supabase eingerichtet waren.
+-- Danach wurde 02_verschaerfung.sql eingespielt; zusammen ergeben beide den aktuellen Stand.
 -- Nur zur Dokumentation und als Sicherung. Die Codes (Vereinscode, Vorstands-PIN) stehen
 -- NICHT hier, sie liegen nur in der Tabelle vt_settings in Supabase.
 --
