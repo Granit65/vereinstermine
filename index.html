@@ -79,6 +79,7 @@ main{max-width:820px;margin:0 auto;padding:24px max(5vw,16px) 120px}
 .ev.next .date b{font-size:40px}
 .meta{color:var(--mute);font-size:16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chkl{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:500}.chkl input{width:20px;height:20px;margin:0}
 .chip{font-size:14px;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--mute);border:1px solid var(--line);white-space:nowrap}
 .chip.ok{background:var(--okbg);color:var(--ok);border-color:transparent}.chip.may{background:var(--maybg);color:var(--may);border-color:transparent}
 .empty{text-align:center;padding:48px 16px;color:var(--mute)}
@@ -429,11 +430,11 @@ function takeHtml(t){
 function taskRow(t,inEvent){
   const u=urg(t),ev=!inEvent&&t.eventId?S.events.find(e=>e.id===t.eventId):null;
   return `<div class="task u-${u}" data-tid="${esc(t.id)}">
-  <button class="chk" data-act="toggle" aria-pressed="${!!t.done}" aria-label="${t.done?'Als nicht erledigt markieren':'Als erledigt markieren'}">${ic('tick','style="width:28px;height:28px;stroke-width:3"')}</button>
+  <button class="chk" data-act="toggle"${t.draft?' disabled':''} aria-pressed="${!!t.done}" aria-label="${t.done?'Als nicht erledigt markieren':'Als erledigt markieren'}">${ic('tick','style="width:28px;height:28px;stroke-width:3"')}</button>
   <div><div class="tt">${esc(t.title)}</div><div class="tm">
    ${t.due?`<span class="due ${t.kind==='kann'?'kann':''}">${esc(dueLabel(t))}</span>`:''}
    ${ev?`<button class="lnk" data-act="ev" data-eid="${esc(ev.id)}">${esc(ev.title)}</button>`:''}
-   ${t.done?`<span class="lnk plain">erledigt${t.doneBy?' von '+esc(nm(t.doneBy)):''}</span>`
+   ${t.draft?`<span class="chip">Entwurf · nur Vorstand sieht das</span>${S.admin?`<button class="lnk" data-act="publish">Freischalten</button>`:''}`:t.done?`<span class="lnk plain">erledigt${t.doneBy?' von '+esc(nm(t.doneBy)):''}</span>`
     :takeHtml(t)}
   </div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}</div>
   ${S.admin?`<button class="tedit" data-act="edit" aria-label="Aufgabe bearbeiten">${ic('edit','style="width:20px;height:20px"')}</button>`:'<span></span>'}</div>`;
@@ -612,7 +613,7 @@ function popTap(){if(!TAP?.s||Date.now()-TAP.t>1200)return;for(const el of docum
 /* ---- Rendern ---- */
 function render(){
   const M=$('#main');
-  const ot=S.tasks.filter(t=>!t.done).length;
+  const ot=S.tasks.filter(t=>!t.done&&!t.draft).length;
   for(const b of $$('.badge')){b.hidden=!ot;b.textContent=ot}
   for(const b of $$('[data-v]'))b.setAttribute('aria-current',b.dataset.v===S.view?'page':'false');
   for(const a of $$('[data-av]'))a.innerHTML=avatar();
@@ -730,6 +731,8 @@ function taskEditor(t,eid){
   <label for="g_n">Notiz <small>(optional)</small></label><textarea id="g_n" placeholder="Details, Ansprechpartner, Menge …">${esc(t.note)}</textarea>
   ${S.admin?`<label for="g_w">Wie viele Personen sollen das übernehmen?</label><input id="g_w" type="number" min="1" max="50" inputmode="numeric" value="${needOf(t)}">
    <p class="hint">Bei 1 ist die Aufgabe gesperrt, sobald sich jemand darum kümmert.</p>`:''}
+  ${S.admin?`<label class="chkl"><input type="checkbox" id="g_dr" ${t.draft?'checked':''}> Noch nicht freischalten (Entwurf)</label>
+   <p class="hint">Entwürfe sehen nur Vorstandsmitglieder. Mit „Freischalten“ erscheint die Aufgabe für alle Mitglieder.</p>`:''}
   <div id="g_whobox"></div>
   <p class="err" id="gerr" hidden></p>
   <div class="acts">${mayDel?'<button type="button" class="btn g" id="tdel">Löschen</button><span class="sp"></span>':''}<button type="button" class="btn g" id="tcan">Abbrechen</button><button class="btn p" id="tsave">Speichern</button></div></form>`;
@@ -766,9 +769,10 @@ function taskEditor(t,eid){
     try{await S.db.doc('tasks/'+t.id).delete();S.tasks=S.tasks.filter(x=>x.id!==t.id);toast('Gelöscht');render();leave()}catch{toast('Löschen nicht möglich')}};
   $('#tf').onsubmit=async ev=>{ev.preventDefault();
     const out={title:$('#g_t').value.trim(),due:$('#g_d').value,kind:$('#g_k').value,eventId:$('#g_e').value,note:$('#g_n').value.trim()};
+    if($('#g_dr'))out.draft=$('#g_dr').checked;
     if($('#g_w'))out.need=Math.min(50,Math.max(1,parseInt($('#g_w').value,10)||1));
     if(!out.title)return;
-    if(isNew){const id=rid()+rid(),data={need:1,...out,done:false,doneBy:'',doneAt:0,whos:[],createdBy:S.me||'',createdAt:Date.now()};
+    if(isNew){const id=rid()+rid(),data={need:1,draft:false,...out,done:false,doneBy:'',doneAt:0,whos:[],createdBy:S.me||'',createdAt:Date.now()};
       try{await S.db.doc('tasks/'+id).set(data);if(!S.tasks.find(x=>x.id===id))S.tasks.push({id,...data})}
       catch{$('#gerr').hidden=false;$('#gerr').textContent='Speichern nicht möglich. Bitte prüfe deine Internetverbindung.';return}
       for(const u of pend.slice(0,data.need))await claim(id,u,true)}
@@ -872,6 +876,7 @@ function taskAct(ev){
     if(d&&!calm()){b.dataset.busy=1;b.closest('.task')?.classList.add('done-anim');setTimeout(go,450)}else go()}
   if(b.dataset.act==='take'){const take=!whosOf(t).includes(S.me);b.disabled=true;claim(t.id,S.me,take).then(ok=>{if(ok)toast(take?'Danke, du kümmerst dich darum':'Abgegeben')})}
   if(b.dataset.act==='edit'&&S.admin)taskEditor(t);
+  if(b.dataset.act==='publish'&&S.admin){writeTask(t.id,{draft:false});toast('Freigeschaltet – jetzt für alle sichtbar')}
   if(b.dataset.act==='goto'){if((S.tf==='open'&&t.done)||(S.tf==='done'&&!t.done)||(S.tmine&&!whosOf(t).includes(S.me)&&t.doneBy!==S.me)){S.tf='all';S.tmine=false;render()}
     const row=document.querySelector(`.task[data-tid="${CSS.escape(t.id)}"]`);if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}}
   return true;

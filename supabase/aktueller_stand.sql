@@ -137,7 +137,9 @@ begin
   end if;
   res := jsonb_build_object(
     'role', case when r = 'admin' then 'admin' else 'member' end,
-    'docs', coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', data)) from vt_docs), '[]'::jsonb)
+    -- Entwürfe (draft = true) bekommen nur Vorstandsmitglieder zu sehen
+    'docs', coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', data)) from vt_docs
+                      where r = 'admin' or not (path like 'tasks/%' and coalesce(data->>'draft', '') = 'true')), '[]'::jsonb)
   );
   if r in ('pin_bad', 'pin_locked') then
     res := res || jsonb_build_object('pin_left', greatest(vt_left('pin'), 0), 'pin_locked_until', vt_lock('pin'));
@@ -156,8 +158,15 @@ begin
   if (p_path like 'events/%' or p_path like 'config/%') and r <> 'admin' then
     raise exception 'Nur der Vorstand darf das' using errcode = '42501';
   end if;
-  if p_path like 'tasks/%' and r <> 'admin' and not exists (select 1 from vt_docs where path = p_path) then
-    raise exception 'Nur der Vorstand darf Aufgaben anlegen' using errcode = '42501';
+  if p_path like 'tasks/%' and r <> 'admin' then
+    if not exists (select 1 from vt_docs where path = p_path) then
+      raise exception 'Nur der Vorstand darf Aufgaben anlegen' using errcode = '42501';
+    end if;
+    -- Entwürfe nicht ändern, und keine Aufgabe zum Entwurf machen
+    if exists (select 1 from vt_docs where path = p_path and coalesce(data->>'draft', '') = 'true')
+       or coalesce(p_data->>'draft', '') = 'true' then
+      raise exception 'Nur der Vorstand darf das' using errcode = '42501';
+    end if;
   end if;
   if jsonb_typeof(p_data) <> 'object' then raise exception 'Ungültige Daten'; end if;
   if octet_length(p_data::text) > 50000 then raise exception 'Eintrag zu groß'; end if;
@@ -193,7 +202,7 @@ begin
   if p_task !~ '^[A-Za-z0-9_-]{1,64}$' or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'Ungültige Anfrage'; end if;
 
   select data into d from vt_docs where path = 'tasks/' || p_task for update;
-  if d is null then raise exception 'Aufgabe nicht gefunden'; end if;
+  if d is null or (r <> 'admin' and coalesce(d->>'draft', '') = 'true') then raise exception 'Aufgabe nicht gefunden'; end if;
 
   lst  := coalesce(d->'whos', case when coalesce(d->>'who', '') <> '' then jsonb_build_array(d->>'who') else '[]'::jsonb end);
   need := case when coalesce(d->>'need', '') ~ '^[0-9]{1,3}$' then greatest(1, (d->>'need')::int) else 1 end;
