@@ -563,7 +563,13 @@ function renderMe(M){
   <div class="pfbox"><h2 class="month" style="margin-top:16px">Dieses Gerät</h2><p class="hint">Meldet dieses Gerät vom Verein ab. Deine Zusagen bleiben gespeichert.</p><div class="bts"><button class="btn g" data-pf="lo">Auf diesem Gerät abmelden</button></div></div>`;
   M.innerHTML=h;
 }
-async function adminLogin(p){ls.set('vt_pin',p);try{await B.load()}catch{ls.set('vt_pin','');return null}if(S.admin)return true;ls.set('vt_pin','');return false}
+/* Geräte-Kennung für die PIN-Sperre (5 falsche PINs pro Gerät, dann 24 Stunden Pause; geprüft wird in der Datenbank) */
+function devId(){let d=ls.get('vt_dev');if(!d){d=rid()+rid();ls.set('vt_dev',d)}return d}
+async function adminLogin(p){ls.set('vt_pin',p);let d;try{d=await B.load()}catch{ls.set('vt_pin','');return null}if(S.admin)return true;ls.set('vt_pin','');return{left:d.pin_left,until:d.pin_locked_until}}
+function pinMsg(r){
+  if(r===null)return'Keine Verbindung. Bitte später noch einmal versuchen.';
+  if(r.until){const t=new Date(r.until);return`Zu viele falsche Versuche. Du kannst es am ${t.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} um ${t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr wieder versuchen.`}
+  return typeof r.left==='number'?`Die PIN stimmt nicht. Noch ${r.left===1?'ein Versuch':r.left+' Versuche'}, dann ist die Anmeldung auf diesem Gerät 24 Stunden gesperrt.`:'Die PIN stimmt nicht.'}
 async function adminOff(){ls.set('vt_pin','');await B.load().catch(()=>{});render();toast('Vorstands-Modus beendet')}
 async function backup(){try{await B.load()}catch{toast('Keine Verbindung');return}
   const blob=new Blob([JSON.stringify({gesichert:new Date().toISOString(),docs:B.cache},null,1)],{type:'application/json'});
@@ -590,8 +596,8 @@ function adminAsk(fromPlus){
   $('#acan').onclick=()=>D.close();
   $('#af').onsubmit=async ev=>{ev.preventDefault();const p=$('#a_p').value.trim(),b=$('#ago');if(!p||b.disabled)return;
     b.disabled=true;b.textContent='Prüfe …';const ok=await adminLogin(p);
-    if(ok){toast('Vorstands-Modus aktiv');render();if(fromPlus)newMenu();else D.close();return}
-    b.disabled=false;b.textContent='Anmelden';const e=$('#aerr');e.hidden=false;e.textContent=ok===null?'Keine Verbindung. Bitte später noch einmal versuchen.':'Die PIN stimmt nicht.';$('#a_p').select()};
+    if(ok===true){toast('Vorstands-Modus aktiv');render();if(fromPlus)newMenu();else D.close();return}
+    b.disabled=false;b.textContent='Anmelden';const e=$('#aerr');e.hidden=false;e.textContent=pinMsg(ok);if(ok?.until){b.disabled=true;$('#a_p').disabled=true}else $('#a_p').select()};
 }
 
 /* ---- Bewegung ---- */
@@ -951,7 +957,7 @@ for(const t of $$('[data-v]'))t.onclick=()=>go(t.dataset.v);
 /* ---- Verbindung zur eigenen Datenbank (Supabase) ---- */
 const B={cache:{},L:[],pending:0,t:null,
   async call(fn,args){
-    const h={'Content-Type':'application/json',apikey:CFG.key};if(!CFG.key.startsWith('sb_'))h.Authorization='Bearer '+CFG.key;
+    const h={'Content-Type':'application/json',apikey:CFG.key,'x-vt-device':devId()};if(!CFG.key.startsWith('sb_'))h.Authorization='Bearer '+CFG.key;
     const res=await fetch(CFG.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify({p_code:ls.get('vt_code')||'',p_admin:ls.get('vt_pin')||'',...args})});
     const txt=await res.text();if(!res.ok){let m=txt;try{m=JSON.parse(txt).message||txt}catch{}const e=new Error(m);e.status=res.status;e.bad=/Vereinscode/.test(m);throw e}
     return txt?JSON.parse(txt):null},
