@@ -563,13 +563,13 @@ function renderMe(M){
   <div class="pfbox"><h2 class="month" style="margin-top:16px">Dieses Gerät</h2><p class="hint">Meldet dieses Gerät vom Verein ab. Deine Zusagen bleiben gespeichert.</p><div class="bts"><button class="btn g" data-pf="lo">Auf diesem Gerät abmelden</button></div></div>`;
   M.innerHTML=h;
 }
-/* Geräte-Kennung für die PIN-Sperre (5 falsche PINs pro Gerät, dann 24 Stunden Pause; geprüft wird in der Datenbank) */
+/* Geräte-Kennung für die Sperre (5 falsche Eingaben von Vereinscode oder PIN pro Gerät, dann 24 Stunden Pause; geprüft wird in der Datenbank) */
 function devId(){let d=ls.get('vt_dev');if(!d){d=rid()+rid();ls.set('vt_dev',d)}return d}
 async function adminLogin(p){ls.set('vt_pin',p);let d;try{d=await B.load()}catch{ls.set('vt_pin','');return null}if(S.admin)return true;ls.set('vt_pin','');return{left:d.pin_left,until:d.pin_locked_until}}
-function pinMsg(r){
-  if(r===null)return'Keine Verbindung. Bitte später noch einmal versuchen.';
+function failMsg(r,was){
   if(r.until){const t=new Date(r.until);return`Zu viele falsche Versuche. Du kannst es am ${t.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} um ${t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr wieder versuchen.`}
-  return typeof r.left==='number'?`Die PIN stimmt nicht. Noch ${r.left===1?'ein Versuch':r.left+' Versuche'}, dann ist die Anmeldung auf diesem Gerät 24 Stunden gesperrt.`:'Die PIN stimmt nicht.'}
+  return typeof r.left==='number'?`${was} stimmt nicht. Noch ${r.left===1?'ein Versuch':r.left+' Versuche'}, dann ist die Anmeldung auf diesem Gerät 24 Stunden gesperrt.`:`${was} stimmt nicht.`}
+function pinMsg(r){return r===null?'Keine Verbindung. Bitte später noch einmal versuchen.':failMsg(r,'Die PIN')}
 async function adminOff(){ls.set('vt_pin','');await B.load().catch(()=>{});render();toast('Vorstands-Modus beendet')}
 async function backup(){try{await B.load()}catch{toast('Keine Verbindung');return}
   const blob=new Blob([JSON.stringify({gesichert:new Date().toISOString(),docs:B.cache},null,1)],{type:'application/json'});
@@ -961,27 +961,29 @@ const B={cache:{},L:[],pending:0,t:null,
     const res=await fetch(CFG.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify({p_code:ls.get('vt_code')||'',p_admin:ls.get('vt_pin')||'',...args})});
     const txt=await res.text();if(!res.ok){let m=txt;try{m=JSON.parse(txt).message||txt}catch{}const e=new Error(m);e.status=res.status;e.bad=/Vereinscode/.test(m);throw e}
     return txt?JSON.parse(txt):null},
-  async load(){const d=await B.call('app_load',{});S.admin=d.role==='admin';const c={};for(const x of d.docs||[])c[x.path]=x.data;B.cache=c;B.notify();return d},
+  async load(){const d=await B.call('app_load',{});if(d.role==='none'){const e=new Error('Vereinscode');e.bad=true;e.left=d.code_left;e.until=d.code_locked_until;throw e}S.admin=d.role==='admin';const c={};for(const x of d.docs||[])c[x.path]=x.data;B.cache=c;B.notify();return d},
   notify(){for(const l of B.L){
     if(l.n){const pre=l.n+'/';l.cb({docs:Object.keys(B.cache).filter(k=>k.startsWith(pre)).map(k=>({id:k.slice(pre.length),data:()=>B.cache[k]})),metadata:{hasPendingWrites:B.pending>0}})}
     else l.cb({exists:l.p in B.cache,data:()=>B.cache[l.p]})}},
-  soon(){clearTimeout(B.t);B.t=setTimeout(()=>B.load().catch(()=>{}),1200)},
+  /* im Hintergrund laden; stimmt der gespeicherte Vereinscode nicht mehr, zurück zur Anmeldung (ein Fehlversuch, dann Schluss) */
+  bg(){return B.load().catch(e=>{if(e.bad){ls.set('vt_code','');location.reload()}})},
+  soon(){clearTimeout(B.t);B.t=setTimeout(B.bg,1200)},
   db:{collection:n=>({onSnapshot:(cb)=>{B.L.push({n,cb})}}),
     doc:p=>({onSnapshot:(cb)=>{B.L.push({p,cb})},
       set:async d=>{B.pending++;try{await B.call('app_put',{p_path:p,p_data:d});B.cache[p]=d}finally{B.pending--}B.soon()},
       delete:async()=>{await B.call('app_del',{p_path:p});delete B.cache[p];B.soon()}})}
 };
-function renderLogin(err){
+function renderLogin(err,locked){
   document.body.classList.add('locked');
   $('#main').innerHTML=`<form class="login" id="lf"><h2>Willkommen</h2><p class="hint">Gib den Vereinscode ein, den du vom Vorstand bekommen hast. Das musst du auf jedem Gerät nur einmal machen.</p>
    <label for="l_c">Vereinscode</label><input id="l_c" required autocomplete="off" autocapitalize="off" value="${esc(ls.get('vt_code')||'')}">
-   ${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn p" id="l_b">Weiter</button></form>`;
-  $('#l_c').focus();
+   ${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn p" id="l_b"${locked?' disabled':''}>Weiter</button></form>`;
+  if(locked)$('#l_c').disabled=true;else $('#l_c').focus();
   $('#lf').onsubmit=async ev=>{ev.preventDefault();ls.set('vt_code',$('#l_c').value.trim());$('#l_b').disabled=true;$('#l_b').textContent='Prüfe …';enter()};
 }
 async function enter(){
   if(!ls.get('vt_code'))return renderLogin();
-  try{await B.load()}catch(e){if(e.bad){ls.set('vt_code','');return renderLogin('Der Vereinscode stimmt nicht. Bitte noch einmal versuchen.')}
+  try{await B.load()}catch(e){if(e.bad){ls.set('vt_code','');return renderLogin(failMsg(e,'Der Vereinscode'),!!e.until)}
     $('#main').innerHTML='<div class="note">Keine Verbindung zur Datenbank. Bitte prüfe deine Internetverbindung und lade die Seite neu.</div>';return}
   document.body.classList.remove('locked');S.db=B.db;S.loaded=true;
   if(!S.me){S.me=ls.get('vt_me');if(!S.me){S.me=rid()+rid();ls.set('vt_me',S.me)}}
@@ -990,8 +992,8 @@ async function enter(){
     B.db.collection('members').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();if(S.me&&S.members[S.me]&&snap.metadata.hasPendingWrites)m[S.me]=S.members[S.me];S.members=m;render()});
     B.db.collection('tasks').onSnapshot(snap=>{S.tasks=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
     B.db.doc('config/club').onSnapshot(s=>{const c=s.exists?s.data():null;if(c?.name){$('#clubName').textContent=c.name;document.title=c.name+' · Termine'}if(c?.sub)$('#clubSub').textContent=c.sub});
-    setInterval(()=>{if(document.visibilityState==='visible'&&!B.pending)B.load().catch(()=>{})},15000);
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')B.load().catch(()=>{})});
+    setInterval(()=>{if(document.visibilityState==='visible'&&!B.pending)B.bg()},15000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')B.bg()});
   }
   B.notify();
 }
